@@ -1,979 +1,1439 @@
 <!DOCTYPE html>
-<html lang="zh-HK">
+<html lang="zh-Hant">
 <head>
-  <!-- ⚡ 外部自訂設定檔優先載入 (支援 GitHub 根目錄 config.js 與 js/config.js) -->
-  <script src="config.js" onerror="this.onerror=null;"></script>
-  <script src="js/config.js" onerror="this.onerror=null;"></script>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>⚡ 四年級打字大師聯賽 · 寶可夢榮譽殿堂 🏆</title>
-    <!-- 🎨 四年級樣式表 (外置獨立模組) -->
-  <link rel="stylesheet" href="css/style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>P4 速成拆碼小神探 — 輔助字型互動教具</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="js/config.js"></script>
+  <script src="js/char_meta.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
+
+    :root {
+      --first-red: #E53935;
+      --first-red-bg: #FFEBEE;
+      --last-blue: #1E88E5;
+      --last-blue-bg: #E3F2FD;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      background: #F1F5F9;
+      color: #0F172A;
+      margin: 0;
+      padding-bottom: 88px;
+    }
+
+    .char-font {
+      font-family: 'DFKai-SB', 'BiauKai', '標楷體', 'Noto Serif TC', serif;
+    }
+
+    .aux-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+      user-select: none;
+      overflow: visible;
+    }
+
+    .aux-btn .aux-glyph {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .aux-btn:hover {
+      z-index: 40;
+      border-color: #F59E0B;
+      background: #FFFBEB;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.22), 0 0 0 3px rgba(245, 158, 11, 0.28);
+    }
+
+    .aux-btn:hover .aux-glyph {
+      transform: scale(1.25);
+    }
+
+    .aux-btn.is-correct-first {
+      border-color: var(--first-red);
+      background: var(--first-red-bg);
+      box-shadow: 0 0 0 3px rgba(229, 57, 53, 0.25);
+    }
+
+    .aux-btn.is-correct-last {
+      border-color: var(--last-blue);
+      background: var(--last-blue-bg);
+      box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.25);
+    }
+
+    .aux-btn.is-wrong {
+      animation: shake 0.36s ease;
+      border-color: #F59E0B;
+      background: #FEF3C7;
+    }
+
+    .row-highlight {
+      outline: 3px solid #F59E0B;
+      outline-offset: 1px;
+      background: #FFFBEB !important;
+      border-radius: 8px;
+    }
+
+    /* 皮卡丘新手模式逐行巡檢高亮 */
+    .row-scan-highlight {
+      outline: 3px dashed #3B82F6;
+      outline-offset: 1px;
+      background: #EFF6FF !important;
+      border-radius: 8px;
+    }
+
+    .table-highlight {
+      box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.45), 0 12px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    .hint-flash {
+      animation: hintFlash 0.85s ease-in-out infinite;
+    }
+
+    @keyframes hintFlash {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.85), 0 0 0 2px #EF4444;
+        background-color: #FBBF24;
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(239, 68, 68, 0), 0 0 0 3px #DC2626;
+        background-color: #FDE68A;
+      }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-5px); }
+      40% { transform: translateX(5px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.7); opacity: 0; }
+      70% { transform: scale(1.08); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .pop-in {
+      animation: popIn 0.28s ease-out forwards;
+    }
+
+    .pulse-ring-red {
+      box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.45);
+      animation: pulseRed 1.6s infinite;
+    }
+
+    .pulse-ring-blue {
+      box-shadow: 0 0 0 0 rgba(30, 136, 229, 0.45);
+      animation: pulseBlue 1.6s infinite;
+    }
+
+    @keyframes pulseRed {
+      0% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(229, 57, 53, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(229, 57, 53, 0); }
+    }
+
+    @keyframes pulseBlue {
+      0% { box-shadow: 0 0 0 0 rgba(30, 136, 229, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(30, 136, 229, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(30, 136, 229, 0); }
+    }
+
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .pikachu-float {
+      animation: floatBob 2.6s ease-in-out infinite;
+    }
+
+    /* 皮卡丘平滑移動（新手模式逐行巡檢用） */
+    #pikachuDock {
+      transition: left 0.85s cubic-bezier(0.22, 1, 0.36, 1), top 0.85s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s ease, height 0.3s ease;
+    }
+  </style>
 </head>
-<body>
+<body class="min-h-screen flex flex-col">
 
-  <!-- Confetti Canvas -->
-  <canvas id="confetti-canvas"></canvas>
-
-  <!-- Hero Header -->
-  <header class="hero-banner">
-    <div class="pokemon-trio">
-      <!-- Pikachu Badge -->
-      <div class="poke-avatar-badge badge-pikachu" title="皮卡丘 (Pikachu) ⚡" onclick="burstConfetti()">
-        <svg viewBox="0 0 100 100" width="46" height="46">
-          <!-- Pikachu Head -->
-          <ellipse cx="50" cy="55" rx="34" ry="30" fill="#FACC15" stroke="#333" stroke-width="2.5"/>
-          <!-- Pointy Ears with Black Tips -->
-          <polygon points="26,35 10,6 20,4" fill="#333"/>
-          <polygon points="26,35 20,4 35,26" fill="#FACC15" stroke="#333" stroke-width="2.5"/>
-          <polygon points="74,35 90,6 80,4" fill="#333"/>
-          <polygon points="74,35 80,4 65,26" fill="#FACC15" stroke="#333" stroke-width="2.5"/>
-          <!-- Eyes -->
-          <circle cx="38" cy="52" r="4.5" fill="#333"/>
-          <circle cx="62" cy="52" r="4.5" fill="#333"/>
-          <circle cx="39.5" cy="50.5" r="1.5" fill="#FFF"/>
-          <circle cx="63.5" cy="50.5" r="1.5" fill="#FFF"/>
-          <!-- Red Cheeks -->
-          <circle cx="26" cy="62" r="6" fill="#EF4444"/>
-          <circle cx="74" cy="62" r="6" fill="#EF4444"/>
-          <!-- Nose and Mouth -->
-          <polygon points="50,56 48,58 52,58" fill="#333"/>
-          <path d="M 46 62 Q 50 65 54 62" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+  <!-- 零個資登入遮罩 (Zero-PII: 班別 + 學號 1-36 下拉式選單) -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full p-7 border-4 border-amber-400">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center text-2xl">🔍</div>
+        <div>
+          <h1 class="text-xl font-black text-slate-800">P4 速成拆碼小神探</h1>
+          <p class="text-sm text-slate-500 font-medium">練習模式：看筆畫特徵，找輔助字型</p>
+        </div>
       </div>
-
-      <!-- Charmander Badge -->
-      <div class="poke-avatar-badge badge-charmander" title="小火龍 (Charmander) 🔥" onclick="burstConfetti()">
-        <svg viewBox="0 0 100 100" width="46" height="46">
-          <!-- Charmander Head -->
-          <ellipse cx="50" cy="52" rx="34" ry="32" fill="#FB923C" stroke="#333" stroke-width="2.5"/>
-          <!-- Eyes -->
-          <ellipse cx="38" cy="48" rx="4.5" ry="6.5" fill="#0284C7" stroke="#333" stroke-width="1.5"/>
-          <ellipse cx="62" cy="48" rx="4.5" ry="6.5" fill="#0284C7" stroke="#333" stroke-width="1.5"/>
-          <circle cx="39" cy="46" r="1.5" fill="#FFF"/>
-          <circle cx="63" cy="46" r="1.5" fill="#FFF"/>
-          <!-- Nostrils -->
-          <circle cx="47" cy="55" r="1" fill="#333"/>
-          <circle cx="53" cy="55" r="1" fill="#333"/>
-          <!-- Mouth -->
-          <path d="M 43 62 Q 50 67 57 62" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-3.5 mb-5 text-sm text-blue-900 leading-relaxed">
+        <span class="font-bold">任務說明：</span>先看<span class="font-bold text-red-600">紅色首碼</span>筆畫特徵，在右邊表格點出正確輔助字型；確認首碼後，再找<span class="font-bold text-blue-600">藍色尾碼</span>！
       </div>
-
-      <!-- Bulbasaur Badge -->
-      <div class="poke-avatar-badge badge-bulbasaur" title="妙蛙種子 (Bulbasaur) 🍃" onclick="burstConfetti()">
-        <svg viewBox="0 0 100 100" width="46" height="46">
-          <!-- Green Bulb on top -->
-          <ellipse cx="50" cy="30" rx="16" ry="14" fill="#15803D" stroke="#333" stroke-width="2"/>
-          <!-- Bulbasaur Head -->
-          <ellipse cx="50" cy="58" rx="36" ry="28" fill="#4ADE80" stroke="#333" stroke-width="2.5"/>
-          <!-- Pointy Ears -->
-          <polygon points="24,42 16,28 32,36" fill="#4ADE80" stroke="#333" stroke-width="2"/>
-          <polygon points="76,42 84,28 68,36" fill="#4ADE80" stroke="#333" stroke-width="2"/>
-          <!-- Eyes -->
-          <ellipse cx="36" cy="54" rx="5" ry="6" fill="#DC2626" stroke="#333" stroke-width="1.5"/>
-          <ellipse cx="64" cy="54" rx="5" ry="6" fill="#DC2626" stroke="#333" stroke-width="1.5"/>
-          <circle cx="37" cy="52" r="1.5" fill="#FFF"/>
-          <circle cx="65" cy="52" r="1.5" fill="#FFF"/>
-          <!-- Cute Mouth -->
-          <path d="M 44 65 Q 50 70 56 65" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
-        </svg>
+      <div class="space-y-4">
+        <div>
+          <label for="loginClass" class="block text-sm font-bold text-slate-700 mb-1.5">1. 選擇你的班別</label>
+          <select id="loginClass" class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-800 focus:border-amber-500 focus:outline-none">
+            <option value="">請選擇班別...</option>
+            <option value="P4A">P4A</option>
+            <option value="P4B">P4B</option>
+            <option value="P4C">P4C</option>
+            <option value="P4D">P4D</option>
+            <option value="P4E">P4E</option>
+            <option value="P4F">P4F</option>
+          </select>
+        </div>
+        <div>
+          <label for="loginNum" class="block text-sm font-bold text-slate-700 mb-1.5">2. 選擇你的學號（1–36）</label>
+          <select id="loginNum" class="w-full rounded-xl border-2 border-slate-300 px-3.5 py-2.5 text-base font-bold text-slate-800 focus:border-amber-500 focus:outline-none">
+            <option value="">請選擇學號...</option>
+          </select>
+        </div>
+        <p id="loginError" class="hidden text-sm font-bold text-red-600 bg-red-50 px-3 py-2 rounded-lg border border-red-200"></p>
+        <button id="startBtn" type="button" class="w-full py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-black text-lg shadow-md transition-colors cursor-pointer">
+          開始拆碼練習 🚀
+        </button>
       </div>
-    </div>
-
-    <h1 class="title">⚡ 四年級打字大師聯賽 · <span>寶可夢榮譽殿堂</span> 🏆</h1>
-    <p class="subtitle">2026/2027學年 資訊科技科 · 第 5 周速成打字積分榮譽盛典（雙周合併版）</p>
-    
-    <div class="stats-bar">
-      <div class="stat-pill">🎉 滿分訓練家：<strong>103 位同學獲得 400 分！</strong></div>
-      <div class="stat-pill">⭐ 全級平均分：<strong>84.1 分</strong></div>
-      <div class="stat-pill">⚡ 速度神捕：<strong>P4B 04號</strong></div>
-    </div>
-  </header>
-
-  <!-- Navigation Bar -->
-  <div class="nav-container">
-    <div class="tab-bar">
-      <button class="tab-btn active" onclick="switchTab('top40')">🏆 全級前40名龍虎榜</button>
-      <button class="tab-btn" onclick="switchTab('class')">🌟 各班前10名榮譽榜</button>
-      <button class="tab-btn" onclick="switchTab('perfect')">🎉 400分滿分星光榜 (103人)</button>
-      <button class="tab-btn" onclick="switchTab('game')">🎮 討伐錯字魔王 (速成小遊戲)</button>
-      <button class="tab-btn" onclick="switchTab('vocab')">📖 Top 12 錯字寶典</button>
-    </div>
-    
-    <div class="action-tools">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input type="text" class="search-input" id="search-input" placeholder="搜尋班別/學號..." oninput="handleSearch(this.value)">
-      </div>
-      <button class="btn-action" onclick="burstConfetti()">🎊 噴彩花</button>
-      <button class="btn-action" id="kiosk-btn" onclick="toggleKioskMode()">🖥️ 投影輪播</button>
     </div>
   </div>
 
-  <!-- Main Content Area -->
-  <main class="content-container">
-
-    <!-- TAB 1: 全級前 40 名龍虎榜 -->
-    <div class="tab-panel active" id="panel-top40">
-      <!-- Top 3 Podium (Pikachu, Charmander, Bulbasaur) -->
-      <div class="podium-container" id="podium-area"></div>
-      
-      <!-- Rank 4 to 40 List -->
-      <!-- 各班入選全級前40名人數分佈 統計棒形圖 -->
-      <div id="chart-top40-container"></div>
-      
-      <div class="card-list" id="top40-list"></div>
+  <!-- 頂部導覽列 -->
+  <header class="bg-slate-900 text-white px-4 py-2.5 shadow-md flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="text-xl">🔍</span>
+      <div>
+        <div class="font-black text-base tracking-wide leading-tight">P4 速成拆碼小神探</div>
+        <div class="text-xs text-slate-300">
+          學生：<span id="studentBadge" class="font-bold text-amber-300">尚未登入</span>
+          <span class="mx-1.5">|</span>
+          進度：<span id="progressBadge" class="font-bold text-emerald-300">1 / 50</span>
+          <span class="mx-1.5">|</span>
+          一次答對：<span id="scoreBadge" class="font-bold text-sky-300">0</span>
+        </div>
+      </div>
     </div>
 
-    <!-- TAB 2: 各班前 10 名榮譽榜 -->
-    <div class="tab-panel" id="panel-class">
-      <div class="class-selector">
-        <button class="cls-chip active" onclick="switchClass('P4A')">P4A 班</button>
-        <button class="cls-chip" onclick="switchClass('P4B')">P4B 班</button>
-        <button class="cls-chip" onclick="switchClass('P4C')">P4C 班</button>
-        <button class="cls-chip" onclick="switchClass('P4D')">P4D 班</button>
-        <button class="cls-chip" onclick="switchClass('P4E')">P4E 班</button>
-        <button class="cls-chip" onclick="switchClass('P4F')">P4F 班</button>
+    <!-- 右上角：選擇字庫 + 新手/高手模式切換 + 功能按鈕 -->
+    <div class="flex items-center gap-2 flex-wrap">
+      <label for="bankSelect" class="text-xs font-bold text-slate-300">選擇字庫：</label>
+      <select id="bankSelect" class="rounded-xl bg-slate-800 border border-slate-600 text-white text-sm font-bold px-3 py-1.5 focus:border-amber-400 focus:outline-none cursor-pointer">
+        <option value="W11_HW1">第11周 功課1（50字）</option>
+        <option value="W11_HW2">第11周 功課2（50字）</option>
+        <option value="W11_HW3">第11周 功課3（50字）</option>
+        <option value="W11_HW4">第11周 功課4（50字）</option>
+        <option value="W12_HW1">第12周 功課1（50字）</option>
+        <option value="W12_HW2">第12周 功課2（50字）</option>
+        <option value="W12_HW3">第12周 功課3（50字）</option>
+      </select>
+
+      <!-- 新手模式 / 高手模式 切換 -->
+      <div class="inline-flex rounded-xl bg-slate-800 p-0.5 border border-slate-600" role="group" aria-label="學習模式切換">
+        <button id="modeNoviceBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-black bg-amber-400 text-slate-900 cursor-pointer transition-colors">
+          🟢 新手模式
+        </button>
+        <button id="modeExpertBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition-colors">
+          ⚡ 高手模式
+        </button>
       </div>
-      <div class="card-list" id="class-cards"></div>
+
+      <button id="soundToggleBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold cursor-pointer" title="音效開關">
+        🔊 音效開
+      </button>
+      <button id="summaryBtn" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold cursor-pointer">
+        📊 學習記錄
+      </button>
     </div>
+  </header>
 
-    <!-- TAB 3: 400分滿分星光榜 (全員展示) -->
-    <div class="tab-panel" id="panel-perfect">
-      <div style="background: #FEF3C7; border: 2px solid #FACC15; border-radius: 16px; padding: 14px 20px; margin-bottom: 20px; text-align: center;">
-        <h3 style="color: #B45309; font-size: 16px; font-weight: 900; margin-bottom: 4px;">🌟 92 位 400 分大滿貫寶可夢訓練家全員在此！</h3>
-        <p style="font-size: 13px; color: #78350F;">每一位全力以赴達成滿分的同學，都是最具毅力的大師！✨</p>
-      </div>
-      <!-- 各班400分滿分人數分佈 統計棒形圖 -->
-      <div id="chart-perfect-container"></div>
-      
-      <div id="perfect-class-groups"></div>
-    </div>
+  <!-- 主體雙欄：左邊題目與提示，右邊四大類輔助字型表 -->
+  <main class="flex-1 max-w-[1440px] w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
 
-    <!-- TAB 4: 討伐錯字魔王 (速成小遊戲) -->
-    
-    <!-- TAB 4: 討伐錯字魔王 (速成野生抓寶遊戲 - 5關挑戰擴充版) -->
-    <div class="tab-panel" id="panel-game">
-
-      <!-- 浮動技能發動通知橫幅 (Skill Toast) -->
-      <div id="skill-toast" class="skill-toast">
-        <span id="skill-toast-icon">⚡</span>
-        <span id="skill-toast-text">技能發動！</span>
+    <!-- 左側操作區 (4/12) -->
+    <section class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-slate-200 p-4 flex flex-col gap-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <span id="phasePill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-black bg-red-100 text-red-700 border border-red-200">
+          ● 步驟 1：請找【紅色】首碼
+        </span>
+        <div class="flex items-center gap-1.5">
+          <button id="prevQBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">◀ 上一題</button>
+          <button id="nextQBtn" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">下一題 ▶</button>
+        </div>
       </div>
 
-      <!-- 浮動過關通知橫幅 (Stage Pass Toast) -->
-      <div id="stage-pass-toast" class="stage-pass-toast">
-        <span id="stage-pass-toast-icon">🎉</span>
-        <span id="stage-pass-toast-text">通關成功！即將進入下一關...</span>
-      </div>
-
-      <!-- 階段 1：學生身份登記卡 (未確認身份時顯示) -->
-      <div id="identity-section" class="game-box" style="display: block;">
-        <div style="font-size: 56px; margin-bottom: 8px;">🎯</div>
-        <h2 style="color: var(--poke-dark-blue); font-size: 22px; font-weight: 900; margin-bottom: 6px;">寶可夢速成道館 · 訓練家身份登記</h2>
-        <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px;">請選擇你的班別與學號，每輪挑戰共 5 關，通關累積個人專屬積分與勳章！</p>
-        
-        <div style="display: flex; justify-content: center; gap: 16px; margin-bottom: 20px; flex-wrap: wrap;">
-          <div style="text-align: left;">
-            <label style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px;">選擇班別 (Class)</label>
-            <select id="login-class-select" class="form-select" onchange="updateIdentityPreview()">
-              <option value="P4A">P4A 班</option>
-              <option value="P4B">P4B 班</option>
-              <option value="P4C">P4C 班</option>
-              <option value="P4D">P4D 班</option>
-              <option value="P4E">P4E 班</option>
-              <option value="P4F">P4F 班</option>
-            </select>
-          </div>
-
-          <div style="text-align: left;">
-            <label style="display: block; font-size: 12px; font-weight: 800; color: #475569; margin-bottom: 4px;">選擇學號 (No. 1~36)</label>
-            <select id="login-num-select" class="form-select" onchange="updateIdentityPreview()">
-            </select>
-          </div>
+      <div class="flex items-center justify-center gap-4 bg-slate-50 rounded-2xl p-4 border-2 border-slate-200">
+        <div class="relative w-44 h-44 bg-white rounded-2xl border-2 border-slate-300 shadow-inner flex items-center justify-center">
+          <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-35" viewBox="0 0 100 100">
+            <line x1="50" y1="0" x2="50" y2="100" stroke="#94A3B8" stroke-dasharray="3,3" stroke-width="0.8"/>
+            <line x1="0" y1="50" x2="100" y2="50" stroke="#94A3B8" stroke-dasharray="3,3" stroke-width="0.8"/>
+          </svg>
+          <div id="charCanvas" class="w-40 h-40 flex items-center justify-center"></div>
+          <span id="strokeBadge" class="hidden absolute bottom-1.5 right-2 text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-500"></span>
         </div>
 
-        <div id="identity-preview-badge" class="identity-preview-box">
-          <span style="font-size: 18px;">👤</span>
-          <span>選中訓練家：<strong id="preview-student-name" style="color: #2563EB;">--</strong></span>
+        <div class="flex flex-col gap-3">
+          <div class="flex flex-col items-center">
+            <span class="text-xs font-black text-red-600 mb-1">首碼（紅）</span>
+            <div id="firstBox" class="w-20 h-20 rounded-2xl border-4 border-red-500 bg-white flex flex-col items-center justify-center shadow-sm pulse-ring-red">
+              <span class="text-2xl font-black text-slate-300">？</span>
+            </div>
+          </div>
+          <div class="flex flex-col items-center">
+            <span class="text-xs font-black text-blue-600 mb-1">尾碼（藍）</span>
+            <div id="lastBox" class="w-20 h-20 rounded-2xl border-4 border-slate-300 bg-slate-100 flex flex-col items-center justify-center shadow-sm">
+              <span class="text-2xl font-black text-slate-300">？</span>
+            </div>
+          </div>
         </div>
+      </div>
 
-        <div>
-          <button class="btn-primary-action" onclick="openIdentityConfirmModal()">
-            ⚔️ 確認身份並進入道館
+      <div class="flex items-center justify-center gap-4 text-xs font-bold text-slate-600">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-600 inline-block"></span> 首碼筆畫</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-600 inline-block"></span> 尾碼筆畫</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-slate-700 inline-block"></span> 中間省略</span>
+      </div>
+
+      <div id="featureHintBox" class="rounded-2xl p-3.5 border-2 border-amber-300 bg-amber-50">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-sm font-black text-amber-900">👀 查表前先看筆畫特徵</span>
+          <button id="tier2HintBtn" type="button" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-500 text-slate-900 text-xs font-black cursor-pointer transition-colors">
+            💡 提示在哪一表
           </button>
         </div>
+        <p id="featureHintText" class="text-[17px] leading-snug font-bold text-slate-800"></p>
       </div>
 
-      <!-- 階段 2：正式遊戲戰鬥競技場 (已登入狀態) -->
-      <div id="battle-section" class="game-box" style="display: none;">
-        
-        <!-- 頂部訓練家資訊橫條 -->
-        <div class="trainer-header-bar">
-          <div class="trainer-meta">
-            <div class="trainer-badge-icon" id="trainer-current-badge">🥉</div>
-            <div>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span class="trainer-name-text" id="trainer-display-name">--</span>
-                <span class="trainer-title-pill" id="trainer-display-title">🥉【新手訓練家】</span>
-              </div>
-              <div style="font-size: 12px; color: #64748B; margin-top: 2px;">
-                累計討伐總分：<strong id="trainer-display-score" style="color: #D97706; font-size: 14px;">0</strong> 分 | 擊倒魔王：<strong id="trainer-display-kills" style="color: #2563EB;">0</strong> 隻
-              </div>
-            </div>
-          </div>
-
-          <div class="trainer-actions">
-            <button class="btn-hub btn-hub-gold" onclick="openLeaderboardModal()" title="查看討伐全級排行榜">🏆 討伐龍虎榜</button>
-            <button class="btn-hub btn-hub-purple" onclick="openSkillsModal()" title="查看勳章與解鎖技能">🎖️ 勳章技能館</button>
-            <button class="btn-hub btn-hub-gray" onclick="switchIdentity()" title="更換另一位同學登入">🔄 切換身份</button>
-          </div>
-        </div>
-
-        <!-- 5關結算面板 (第5關完成時顯示) -->
-        <div id="session-summary-box" class="session-summary-box" style="display: none;">
-          <div style="font-size: 56px; margin-bottom: 8px;">🏆</div>
-          <h3 style="font-size: 22px; font-weight: 900; color: #1E3A8A; margin-bottom: 4px;">五關錯字討伐挑戰完成！</h3>
-          <p style="font-size: 13px; color: #64748B; margin-bottom: 15px;" id="summary-congrats-text">恭喜順利擊破 5 隻錯字魔王！</p>
-          
-          <div class="summary-stats-grid">
-            <div class="summary-stat-card">
-              <div class="stat-label">本輪答對</div>
-              <div class="stat-val" style="color: #2563EB;" id="summary-correct-stat">0 / 5 關</div>
-            </div>
-            <div class="summary-stat-card">
-              <div class="stat-label">本輪獲得積分</div>
-              <div class="stat-val" style="color: #D97706;" id="summary-earned-stat">+0 分</div>
-            </div>
-            <div class="summary-stat-card">
-              <div class="stat-label">累計總積分</div>
-              <div class="stat-val" style="color: #10B981;" id="summary-total-stat">0 分</div>
-            </div>
-            <div class="summary-stat-card">
-              <div class="stat-label">當前榮譽境界</div>
-              <div class="stat-val" style="font-size: 12px; color: #7C3AED;" id="summary-title-stat">🥉【新手訓練家】</div>
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: center; gap: 12px; margin-top: 20px; flex-wrap: wrap;">
-            <button class="btn-primary-action" onclick="startNewSession()">🔄 開始新一輪討伐 (5 關)</button>
-            <button class="btn-hub btn-hub-gold" style="padding: 10px 18px; font-size: 14px;" onclick="openLeaderboardModal()">🏆 查看龍虎榜</button>
-          </div>
-        </div>
-
-                <!-- 正常答題戰鬥區域 (5 關進行中) -->
-        <div id="active-play-area" style="display: block;">
-          
-          <!-- 三大遊戲模式切換欄 -->
-          <div class="mode-tab-bar">
-            <button id="mode-tab-typo" class="mode-tab-btn active" onclick="setGameMode('typo')">
-              <div style="font-weight:900;"><span>👾</span> 模式 1：錯字魔王討伐</div>
-              <span class="mode-badge-pill">速成拆碼 · 基礎 6分</span>
-            </button>
-            <button id="mode-tab-aux" class="mode-tab-btn" onclick="setGameMode('aux')">
-              <div style="font-weight:900;"><span>🔮</span> 模式 2：輔助字型大抓寶</div>
-              <span class="mode-badge-pill">字根對應 · 頂格 20分</span>
-            </button>
-            <button id="mode-tab-letter" class="mode-tab-btn" onclick="setGameMode('letter')">
-              <div style="font-weight:900;"><span>🔤</span> 模式 3：速成主字母配對</div>
-              <span class="mode-badge-pill">鍵位辨析 · 進階 12分</span>
-            </button>
-            <button id="mode-tab-speed" class="mode-tab-btn" onclick="setGameMode('speed')">
-              <div style="font-weight:900;"><span>⚡</span> 模式 4：速成極速手速賽</div>
-              <span class="mode-badge-pill">10字極速秒數天梯</span>
-            </button>
-          </div>
-
-          <!-- 即時狀態欄位 -->
-          <div class="game-header" style="margin-top: 15px;">
-            <div class="round-tag" id="game-stage-tag" style="background: #FEF3C7; color: #B45309; font-weight: 900;">關卡 1 / 5</div>
-            <div style="font-weight: 800; color: var(--poke-dark-blue); font-size: 14px;" id="game-combo-tag">連擊：0 Hit</div>
-            <div class="game-score-tag" id="game-score-tag">本輪得分：0 分</div>
-          </div>
-
-          <!-- 目標怪物與字卡 -->
-          <div class="target-monster-badge" id="monster-icon">👾</div>
-          <div class="target-word" id="target-char">究</div>
-          <div id="target-sub-hint" style="font-size: 13px; font-weight: 700; color: #475569; margin: -4px 0 6px;">【高頻易錯字速成拆碼】 難度：★★★</div>
-          <div class="game-prompt" id="game-prompt">在下方野生原野區，捕捉正確的【首碼】與【尾碼】能量球！</div>
-
-          <!-- 槽位 -->
-          <div class="input-slots-row" id="slots-row">
-            <div class="code-slot" id="slot-first" onclick="cancelFirstCode()">
-              <div class="code-slot-label" id="label-slot-first">① 首碼 (First)</div>
-              <div class="code-slot-val" id="val-first">？</div>
-            </div>
-            <div class="code-slot" id="slot-last">
-              <div class="code-slot-label" id="label-slot-last">② 尾碼 (Last)</div>
-              <div class="code-slot-val" id="val-last">？</div>
-            </div>
-            <div class="code-slot" id="slot-third" style="display: none;">
-              <div class="code-slot-label" id="label-slot-third">③ 輔助字型</div>
-              <div class="code-slot-val" id="val-third">？</div>
-            </div>
-          </div>
-
-          <!-- 🎮 寶可夢野生原野隨機遊行抓寶區 -->
-          
-        <!-- ⚡ 模式 4：速成極速鍵盤手速賽專用競技場 (10字 / 20字 雙題量 · 備戰大廳 · 秒數制) -->
-        <div id="speed-arena-section" class="speed-arena-container" style="display: none;">
-          
-          <!-- 🏁 1. 備戰大廳視圖 (進入模式 4 時展示，不直接開始計時) -->
-          <div id="speed-ready-stage" style="display: block; padding: 18px 12px; text-align: center;">
-            <div style="font-size: 44px; margin-bottom: 6px;">⚡</div>
-            <h2 style="font-size: 24px; font-weight: 900; color: #38BDF8; margin-bottom: 6px; letter-spacing: 1px;">
-              模式 4：速成極速鍵盤手速賽
-            </h2>
-            <p style="font-size: 13px; color: #94A3B8; margin-bottom: 18px;">
-              訓練盲打反射神經 · 原生攔截 A~Z 直接敲擊 · 完全忽略作業系統中文輸入法
-            </p>
-
-            <!-- 競速配置卡片 -->
-            <div style="background: rgba(15, 23, 42, 0.75); border: 1.5px solid #334155; border-radius: 16px; padding: 18px 20px; max-width: 640px; margin: 0 auto 20px auto; box-shadow: 0 4px 16px rgba(0,0,0,0.3);">
-              <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px;">
-                <!-- 題量選擇 -->
-                <div style="text-align: left;">
-                  <label style="display: block; font-size: 11.5px; font-weight: 800; color: #94A3B8; margin-bottom: 4px;">🎯 競速題量</label>
-                  <select id="speed-word-count-select" onchange="onSpeedSettingChange()" style="background: #1E293B; color: #F8FAFC; border: 1.5px solid #475569; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;">
-                    <option value="10" selected>⚡ 10 字極速挑戰 (標準短跑)</option>
-                  </select>
-                </div>
-
-                <!-- 周次字庫選擇 -->
-                <div style="text-align: left;">
-                  <label style="display: block; font-size: 11.5px; font-weight: 800; color: #94A3B8; margin-bottom: 4px;">📅 周次字庫</label>
-                  <select id="speed-ready-week-select" onchange="onSpeedSettingChange()" style="background: #1E293B; color: #F8FAFC; border: 1.5px solid #475569; padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 800; cursor: pointer;">
-                    <optgroup label="🔥 第 7 周 速成手速字庫 (當前進行中)">
-                      <option value="w7_hw1" selected>第7周功課1</option>
-                      <option value="w7_hw2">第7周功課2</option>
-                      <option value="w7_hw3">第7周功課3</option>
-                      <option value="w7_hw4">第7周功課4</option>
-                    </optgroup>
-                    <optgroup label="📅 第 6 周 速成手速字庫 (溫故知新)">
-                      <option value="w6_hw1">第6周功課1</option>
-                      <option value="w6_hw2">第6周功課2</option>
-                      <option value="w6_hw3">第6周功課3</option>
-                      <option value="w6_hw4">第6周功課4</option>
-                    </optgroup>
-                    <optgroup label="📅 第 4 周 速成手速字庫 (溫故知新)">
-                      <option value="w4_hw1">第4周功課1</option>
-                      <option value="w4_hw2">第4周功課2</option>
-                      <option value="w4_hw3">第4周功課3</option>
-                      <option value="w4_hw4">第4周功課4</option>
-                    </optgroup>
-                    <optgroup label="📅 第 3 周 速成手速字庫 (溫故知新)">
-                      <option value="w3_hw1">第3周功課1</option>
-                      <option value="w3_hw2">第3周功課2</option>
-                      <option value="w3_hw3">第3周功課3</option>
-                      <option value="w3_hw4">第3周功課4</option>
-                    </optgroup>
-                    <optgroup label="📅 第 2 周 速成手速字庫 (溫故知新)">
-                      <option value="w2_hw1">第2周功課1</option>
-                      <option value="w2_hw2">第2周功課2</option>
-                      <option value="w2_hw3">第2周功課3</option>
-                      <option value="w2_hw4">第2周功課4</option>
-                    </optgroup>
-                  </select>
-                </div>
-
-                <!-- 模式切換 -->
-                <div style="text-align: left;">
-                  <label style="display: block; font-size: 11.5px; font-weight: 800; color: #94A3B8; margin-bottom: 4px;">💡 提示輔助</label>
-                  <button id="speed-mode-toggle-btn" class="lb-sub-nav-btn" onclick="toggleSpeedPracticeMode()" style="font-size: 12.5px; padding: 7px 14px; background: #0F172A; color: #FDE047; border: 1.5px solid #FACC15; cursor: pointer; border-radius: 10px; font-weight: 800;" title="點擊切換競技排位賽或練習提示模式">
-                    ⚔️ 競技排位賽 (停頓3秒提燈)
-                  </button>
-                </div>
-              </div>
-
-              <!-- 規則提示說明 -->
-              <div style="background: rgba(30, 41, 59, 0.85); border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #CBD5E1; line-height: 1.6; text-align: left; border: 1px solid #475569;">
-                <div style="color: #38BDF8; font-weight: 900; margin-bottom: 4px;">📋 手速競技天梯規則說明：</div>
-                <div>1. ⌨️ <strong>輸入方式</strong>：請直接敲擊英文字母鍵 (A~Z)。打完該字所有字碼後，請按<strong>【Space 空白鍵】</strong>送出並進入下一題。</div>
-                <div>2. ⏱️ <strong>失誤罰時</strong>：輸入過程按錯鍵每次即時累計 <strong>+0.3 秒</strong> 罰時。</div>
-                <div>3. ⚖️ <strong>天梯排名（秒數制）</strong>：結算時以<strong>「等效競賽總耗時（秒）」</strong>由小到大升序排名。系統依擊鍵準確率計算二次方加權罰時（100%零失誤享減秒神手獎勵，準確率越低罰時秒數激增，杜絕盲敲搶快！）。</div>
-              </div>
-            </div>
-
-            <!-- 開始挑戰按鈕 -->
-            <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;">
-              <button id="speed-start-launch-btn" class="btn-action-speed-launch" onclick="launchSpeedMatch()">
-                <span>🚀</span> 開始極速挑戰！(點擊或按 Space 啟動)
-              </button>
-              <button class="btn-action-speed-lb" onclick="openLeaderboardModal('speed')">
-                <span>🏆</span> 查看手速天梯榜
-              </button>
-            </div>
-          </div>
-
-          <!-- 🏎️ 2. 進行中主舞台 (點擊開始按鈕後顯示，開始計時) -->
-          <div id="speed-main-stage" style="display: none; padding: 10px 0;">
-            <div class="speed-header-bar">
-              <div style="text-align: left;">
-                <div style="font-size: 11.5px; color: #94A3B8; margin-bottom: 4px;" id="speed-progress-label">
-                  🎯 競速進度：第 <strong id="speed-current-idx-text" style="color: #FACC15; font-size: 14px;">1</strong> / <span id="speed-total-count-text">10</span> 字
-                </div>
-                <div class="speed-progress-dots" id="speed-progress-dots"></div>
-              </div>
-
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span id="speed-active-badge-tag" style="background: #1E293B; color: #38BDF8; border: 1.5px solid #0284C7; padding: 4px 12px; border-radius: 12px; font-size: 12px; font-weight: 800;">
-                  ⚡ 10 字賽 · 第 3 周
-                </span>
-                <button onclick="abortSpeedMatchToReady()" style="background: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid #EF4444; border-radius: 8px; padding: 4px 10px; font-size: 11px; font-weight: 800; cursor: pointer;">
-                  ✕ 放棄重來
-                </button>
-              </div>
-
-              <div>
-                <div class="speed-clock-box">
-                  <span>⏱️</span>
-                  <span id="speed-timer-val">00.00s</span>
-                </div>
-                <div class="speed-clock-penalty" id="speed-penalty-display">
-                  ⚠️ 失誤 0 次 (+0.0s 罰時)
-                </div>
-              </div>
-            </div>
-
-            <div style="padding: 10px 0;">
-              <div style="font-size: 13px; color: #38BDF8; font-weight: 800; letter-spacing: 1px;" id="speed-sub-notice">
-                ⚡ 請直接敲擊鍵盤英文字母 (A~Z) · 系統已完全忽略作業系統輸入法
-              </div>
-              <div class="speed-target-char-box" id="speed-target-char">最</div>
-              
-              <div class="speed-slots-row" id="speed-slots-row"></div>
-              
-              <!-- ⌨️ 打完字碼後空白鍵確認送出提示列 -->
-              <div id="speed-space-prompt" class="speed-space-prompt" style="display: none;" onclick="confirmSpeedWordSpace()">
-                <span class="space-key-pill">␣ Space 空白鍵</span>
-                <span class="space-prompt-text">✨ 本字字碼已全對！按下【空白鍵】確認送出 ➔</span>
-              </div>
-
-              <div class="speed-notice-text" id="speed-bottom-tip">
-                💡 規則：按錯鍵每次加計 <strong>+0.3 秒罰時</strong> · 停頓 <strong>3 秒</strong> 未按鍵自動亮起字碼提示 · <strong>打完字碼請按【空白鍵 Space】送出</strong>
-              </div>
-            </div>
-          </div>
-
-          <!-- 🏆 3. 完成結算卡 (隱藏，完成時顯示) -->
-          <div id="speed-finish-box" style="display: none; padding: 22px; background: rgba(0,0,0,0.65); border-radius: 16px; border: 2px solid #10B981; animation: modalSlideIn 0.3s ease-out; margin-top: 15px;">
-            <div style="font-size: 50px; margin-bottom: 6px;">⚡</div>
-            <h3 style="font-size: 22px; font-weight: 900; color: #34D399; margin-bottom: 4px;" id="speed-finish-title">
-              極速鍵盤手速賽完成！
-            </h3>
-            <p style="font-size: 13px; color: #CBD5E1; margin-bottom: 16px;" id="speed-finish-sub">
-              恭喜順利完成全部字碼敲擊！以下為您的天梯結算總成績：
-            </p>
-
-            <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 20px;">
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 20px; min-width: 140px; border: 2px solid #0284C7; box-shadow: 0 0 16px rgba(2, 132, 199, 0.4);">
-                <div style="font-size: 11.5px; color: #BAE6FD; font-weight: 800;">⏱️ 等效競賽總耗時 (秒)</div>
-                <div style="font-size: 28px; font-weight: 900; color: #38BDF8;" id="speed-stat-final-time">00.00s</div>
-                <div style="font-size: 11px; color: #7DD3FC;" id="speed-stat-time-desc">天梯排名依據</div>
-              </div>
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 18px; min-width: 120px;">
-                <div style="font-size: 11.5px; color: #E2E8F0; font-weight: 700;">原始碼表耗時</div>
-                <div style="font-size: 22px; font-weight: 900; color: #CBD5E1;" id="speed-stat-raw-time">00.00s</div>
-              </div>
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 18px; min-width: 120px;">
-                <div style="font-size: 11.5px; color: #E2E8F0; font-weight: 700;">擊鍵準確率</div>
-                <div style="font-size: 22px; font-weight: 900; color: #34D399;" id="speed-stat-acc">100%</div>
-              </div>
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 18px; min-width: 120px;">
-                <div style="font-size: 11.5px; color: #E2E8F0; font-weight: 700;">準確率二次加權罰時</div>
-                <div style="font-size: 22px; font-weight: 900; color: #F87171;" id="speed-stat-acc-penalty">+0.00s</div>
-              </div>
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 18px; min-width: 120px;">
-                <div style="font-size: 11.5px; color: #E2E8F0; font-weight: 700;">等效中文字速</div>
-                <div style="font-size: 22px; font-weight: 900; color: #FACC15;" id="speed-stat-cpm">0 字/分</div>
-              </div>
-              <div style="background: rgba(255,255,255,0.1); border-radius: 12px; padding: 12px 18px; min-width: 120px;">
-                <div style="font-size: 11.5px; color: #E2E8F0; font-weight: 700;">榮譽手速段位</div>
-                <div style="font-size: 17px; font-weight: 900; color: #F43F5E;" id="speed-stat-tier">⚡【閃電極速神手】</div>
-              </div>
-            </div>
-
-            <div style="display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 14px;">
-              <button class="btn-action-speed-restart" onclick="restartSpeedMatch()">
-                <span>🔄</span> 再次挑戰 (同配置全新亂序)
-              </button>
-              <button class="btn-action-speed-restart" style="background: linear-gradient(135deg, #475569 0%, #334155 100%) !important; border-color: #64748B !important;" onclick="returnToSpeedReadyStage()">
-                <span>⚙️</span> 返回備戰大廳 (更換配置)
-              </button>
-              <button class="btn-action-speed-lb" onclick="openLeaderboardModal('speed')">
-                <span>🏆</span> 查看手速天梯榜
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="capture-arena-container" id="capture-arena">
-            <div class="arena-background-grid"></div>
-            <div class="arena-watermark">⚡</div>
-            
-            <div class="arena-controls-bar">
-              <span style="font-size: 11px; font-weight: 800; color: #1E3A8A; background: rgba(255,255,255,0.8); padding: 2px 6px; border-radius: 8px;">游行速度：</span>
-              <button class="arena-speed-btn active" id="speed-normal" onclick="setArenaSpeed(1.0, 'speed-normal')" title="標準游行速度 (1.0x 標準分)">🟢 悠閒 (1.0x)</button>
-              <button class="arena-speed-btn" id="speed-fast" onclick="setArenaSpeed(1.7, 'speed-fast')" title="敏捷高速游行 (1.4x 獎勵加成)">🟡 敏捷 (1.4x 獎勵)</button>
-              <button class="arena-speed-btn" id="speed-pause" onclick="setArenaSpeed(0.0, 'speed-pause')" title="定點靜止輔助 (0.6x 簡易得分)">⏸️ 定點 (0.6x 簡易)</button>
-            </div>
-
-            <div id="orbs-container"></div>
-          </div>
-
-          <!-- 拆碼秘笈提示框 -->
-          <div class="secret-box" id="secret-box" style="display: none;">
-            <div class="secret-title">
-              <span>💡 寶可夢拆碼秘笈：</span>
-              <span id="secret-char-badge" style="background: #DBEAFE; color: #1D4ED8; padding: 2px 8px; border-radius: 10px; font-size: 12px;"></span>
-            </div>
-            <div class="secret-desc" id="secret-desc"></div>
-          </div>
-
-          <button class="btn-next-round" id="btn-next-round" style="display: none;" onclick="nextRound()">下一隻魔王 (Next) ➡️</button>
-        </div>
-
-      </div>
-
-    </div>
-
-    <!-- ==================== 模態視窗組 (Modals) ==================== -->
-
-    <!-- 1. 學生身份確認彈窗 (Confirmation Modal) -->
-    <div id="modal-confirm" class="custom-modal-overlay">
-      <div class="custom-modal-dialog">
-        <div style="font-size: 48px; margin-bottom: 8px;">⚔️</div>
-        <h3 style="color: #1E3A8A; font-size: 20px; font-weight: 900; margin-bottom: 6px;">確認你的訓練家身份</h3>
-        <p style="font-size: 13px; color: #64748B; margin-bottom: 18px;">請核對以下身份資訊是否正確，每輪挑戰 5 關，討伐積分將記入專屬檔案！</p>
-
-        <div class="confirm-info-card">
-          <div class="confirm-info-row">
-            <span class="confirm-label">所屬班別</span>
-            <span class="confirm-val" id="modal-confirm-class">P4A 班</span>
-          </div>
-          <div class="confirm-info-row">
-            <span class="confirm-label">座號學號</span>
-            <span class="confirm-val" id="modal-confirm-num">1 號</span>
-          </div>
-          <div class="confirm-info-row">
-            <span class="confirm-label">訓練家代號</span>
-            <span class="confirm-val" id="modal-confirm-name" style="color: #2563EB; font-weight: 900;">--</span>
-          </div>
-        </div>
-
-        <div style="display: flex; justify-content: center; gap: 12px; margin-top: 20px;">
-          <button class="btn-modal-cancel" onclick="closeModal('modal-confirm')">✏️ 修改身份</button>
-          <button class="btn-modal-confirm" onclick="confirmAndStartGame()">🚀 開始遊戲 (5 關)</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 討伐龍虎榜彈窗 (Leaderboard Modal) -->
-    <div id="modal-leaderboard" class="custom-modal-overlay" onclick="if(event.target===this)closeModal('modal-leaderboard')">
-      <div class="custom-modal-dialog custom-modal-lg">
-        <div class="modal-header-flex" style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0 10px; margin-bottom: 10px; border-bottom: 2px dashed #E2E8F0;">
-          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-            <span style="font-size: 24px;">📊</span>
-            <h3 style="color: #1E3A8A; font-size: 19px; font-weight: 900; margin: 0;" id="lb-modal-main-title">🏆 四年級寶可夢速成討伐龍虎榜</h3>
-            <button type="button" onclick="fetchCloudLeaderboard(false)" style="background: #2563EB; color: #FFFFFF; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 4px rgba(37,99,235,0.18); transition: 0.2s;" title="同步 Google 雲端試算表最新全級天梯戰況">🔄 刷新雲端最新排名</button>
-          </div>
-          <button class="modal-close-btn" onclick="closeModal('modal-leaderboard')">✕</button>
-        </div>
-<!-- 我的個人戰報 -->
-        <div class="my-status-banner" id="lb-my-summary-card">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="font-size: 36px;" id="lb-my-badge">🥉</div>
-            <div>
-              <div style="font-weight: 900; font-size: 16px; color: #1E293B;" id="lb-my-name">--</div>
-              <div style="font-size: 12px; color: #64748B;" id="lb-my-title">當前境界：🥉【新手訓練家】</div>
-            </div>
-          </div>
-          <div style="display: flex; gap: 20px; text-align: right;">
-            <div>
-              <div style="font-size: 11px; color: #64748B;" id="lb-my-rank-label">全級討伐排名</div>
-              <div style="font-size: 20px; font-weight: 900; color: #2563EB;" id="lb-my-rank">第 -- 名</div>
-            </div>
-            <div>
-              <div style="font-size: 11px; color: #64748B;" id="lb-my-score-label">累計討伐總分</div>
-              <div style="font-size: 16px; font-weight: 900; color: #D97706;" id="lb-my-score">0 分</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 雙軌切換導航按鈕 -->
-        <div class="lb-sub-nav-bar">
-          <button id="lb-type-score" class="lb-sub-nav-btn active" onclick="switchLeaderboardType('score')">🏆 討伐累積總分榜</button>
-          <button id="lb-type-speed" class="lb-sub-nav-btn" onclick="switchLeaderboardType('speed')">⚡ 10字極速手速榜 (秒數升序)</button>
-        </div>
-
-        <!-- ⚡ 手速榜專用子導航：全周次功課下拉選單 (四年級純 10 字秒數天梯) -->
-        <div id="speed-lb-sub-filters" style="display: none; margin-bottom: 12px; background: #F8FAFC; border: 1.5px solid #CBD5E1; padding: 10px 14px; border-radius: 12px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 13px; font-weight: 800; color: #1E3A8A;">📅 查閱周次手速天梯榜：</span>
-              <select id="speed-lb-week-select" onchange="filterSpeedLeaderboardWeek(this.value)" style="background: #FFFFFF; color: #0F172A; border: 2px solid #2563EB; padding: 7px 14px; border-radius: 8px; font-size: 13.5px; font-weight: 800; cursor: pointer; outline: none; box-shadow: 0 2px 4px rgba(37,99,235,0.1);">
-                <optgroup label="🏆 全期生涯總覽">
-                  <option value="ALL">🌟 全期個人最佳極速總榜 (生涯最佳)</option>
-                </optgroup>
-                <optgroup label="🔥 第 7 周 速成手速賽 (當前進行中)">
-                  <option value="w7_hw1" selected>第7周功課1</option>
-                  <option value="w7_hw2">第7周功課2</option>
-                  <option value="w7_hw3">第7周功課3</option>
-                  <option value="w7_hw4">第7周功課4</option>
-                </optgroup>
-                <optgroup label="📅 第 6 周 速成手速賽 (過往記錄)">
-                  <option value="w6_hw1">第6周功課1</option>
-                  <option value="w6_hw2">第6周功課2</option>
-                  <option value="w6_hw3">第6周功課3</option>
-                  <option value="w6_hw4">第6周功課4</option>
-                </optgroup>
-                <optgroup label="📅 第 4 周 速成手速賽 (過往記錄)">
-                  <option value="w4_hw1">第4周功課1</option>
-                  <option value="w4_hw2">第4周功課2</option>
-                  <option value="w4_hw3">第4周功課3</option>
-                  <option value="w4_hw4">第4周功課4</option>
-                </optgroup>
-                <optgroup label="📅 第 3 周 速成手速賽 (過往記錄)">
-                  <option value="w3_hw1">第3周功課1</option>
-                  <option value="w3_hw2">第3周功課2</option>
-                  <option value="w3_hw3">第3周功課3</option>
-                  <option value="w3_hw4">第3周功課4</option>
-                </optgroup>
-                <optgroup label="📅 第 2 周 速成手速賽 (過往記錄)">
-                  <option value="w2_hw1">第2周功課1</option>
-                  <option value="w2_hw2">第2周功課2</option>
-                  <option value="w2_hw3">第2周功課3</option>
-                  <option value="w2_hw4">第2周功課4</option>
-                </optgroup>
-              </select>
-            </div>
-            <div style="font-size: 12px; color: #64748B;">
-              ⚡ 依 10 字等效耗時升序排序 (計入準確率加權罰時)
-            </div>
-          </div>
-        </div>
-<!-- 班級篩選標籤 -->
-        <div class="lb-filter-bar">
-          <button class="lb-filter-btn active" onclick="filterLeaderboard('ALL')">全級總榜</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4A')">P4A</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4B')">P4B</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4C')">P4C</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4D')">P4D</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4E')">P4E</button>
-          <button class="lb-filter-btn" onclick="filterLeaderboard('P4F')">P4F</button>
-        </div>
-
-        <!-- 排行榜表格 -->
-        <div style="max-height: 480px; overflow-y: auto; border-radius: 12px; border: 1px solid #E2E8F0;">
-          <table class="ref-table" style="box-shadow: none;">
-            <thead>
-              <tr style="background: #1E3A8A; color: white; position: sticky; top: 0; z-index: 5;">
-                <th style="padding: 10px;">排名</th>
-                <th>班別</th>
-                <th>學號</th>
-                <th>訓練家代號</th>
-                <th>勳章稱號</th>
-                <th>討伐總分</th>
-                <th>擊倒魔王</th>
-              </tr>
-            </thead>
-            <tbody id="leaderboard-tbody"></tbody>
-          </table>
-        </div>
-
-        <div style="display: flex; justify-content: flex-end; align-items: center; margin-top: 16px;">
-          
-          <button class="btn-action" onclick="exportLeaderboardCSV()">📥 匯出成績 CSV</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. 勳章與技能館彈窗 (Skills Hall Modal) -->
-    <div id="modal-skills" class="custom-modal-overlay" onclick="if(event.target===this)closeModal('modal-skills')">
-      <div class="custom-modal-dialog custom-modal-lg">
-        <div class="modal-header-flex">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 26px;">🎖️</span>
-            <h3 style="color: #1E3A8A; font-size: 20px; font-weight: 900;">寶可夢勳章與技能館 (0 ~ 100,000分)</h3>
-          </div>
-          <button class="modal-close-btn" onclick="closeModal('modal-skills')">✕</button>
-        </div>
-
-        <!-- 個人進度條 -->
-        <div class="skills-progress-card">
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-            <div style="font-weight: 900; font-size: 15px; color: #1E3A8A;" id="hall-current-title">當前境界：🥉【新手訓練家】</div>
-            <div style="font-size: 13px; font-weight: 800; color: #D97706;" id="hall-current-pts">累積積分：0 / 下一階 50</div>
-          </div>
-          <div class="progress-track">
-            <div class="progress-bar" id="hall-progress-fill" style="width: 0%;"></div>
-          </div>
-        </div>
-
-        <h4 style="color: #1E3A8A; font-size: 15px; font-weight: 900; margin: 15px 0 10px;">🌟 14 大境界勳章展示牆 (登峰造極十萬階梯)</h4>
-        <div class="tiers-grid" id="tiers-grid-container"></div>
-
-        <h4 style="color: #1E3A8A; font-size: 15px; font-weight: 900; margin: 20px 0 10px;">⚡ 戰鬥隨機發動技能殿堂 (達成積分自動解鎖)</h4>
-        <div class="skills-grid" id="skills-grid-container">
-        <!-- 底部常駐顯著關閉按鈕 -->
-        <div style="margin-top: 24px; text-align: center; position: sticky; bottom: -24px; background: white; padding: 12px 0 6px; border-top: 2px dashed #E2E8F0; z-index: 99;">
-          <button class="btn-primary-action" onclick="closeModal('modal-skills')" style="padding: 10px 36px; font-size: 15px; font-weight: 900; background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%); border-radius: 25px; box-shadow: 0 4px 12px rgba(37,99,235,0.35); cursor: pointer;">
-            ✕ 關閉勳章技能館（返回首頁）
-          </button>
-        </div>
-      </div>
-    </div>
-<div class="tab-panel" id="panel-vocab">
-      <div style="margin-bottom: 15px;">
-        <h3 style="color: #1E3A8A; font-size: 17px; font-weight: 900; margin-bottom: 4px;">📊 全級高頻常錯字 Top 12 排行與拆碼診斷</h3>
-        <p style="font-size: 13px; color: #64748B;">統計四年級全級學生在練習中最常錯的 12 個字，提供精準拆碼口訣與防錯指南！</p>
-      </div>
-      <table class="ref-table" id="vocab-table">
-        <thead>
-          <tr>
-            <th>名次</th>
-            <th>易錯字</th>
-            <th>錯誤人次</th>
-            <th>所屬功課</th>
-            <th>標準倉頡/速成碼</th>
-            <th>字形難點與拆碼診斷提示</th>
-          </tr>
-        </thead>
-        <tbody id="vocab-tbody"></tbody>
-      </table>
-
-      <!-- 四上第1課：24個倉頡字母與齊全輔助字形對照總表 (依教科書第1課標準編製) -->
-      <div style="margin-top: 35px; margin-bottom: 15px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-          <h3 style="color: #1E3A8A; font-size: 18px; font-weight: 900;">📘 四上資訊科技科 第1課：24個倉頡字母與齊全輔助字形對照表</h3>
-          <span style="background: #FEF08A; color: #854D0E; font-size: 12px; font-weight: 800; padding: 4px 12px; border-radius: 12px; border: 1px solid #FACC15;">
-            ⚡ 權威依據：四上電子書 第1課 (P.2-3)
-          </span>
-        </div>
-        <p style="font-size: 13px; color: #64748B; margin-top: 4px;">
-          速成輸入法將 24 個倉頡字母劃分為四大類，每個字母均包含相應的「輔助字形」（如中文字典檢字部首）。下表完整收錄全套輔助字形與教科書例字，供課堂教學與學生自我複習對照！
+      <div id="feedbackBox" class="rounded-2xl p-3.5 border-2 border-slate-200 bg-slate-50 min-h-[78px] flex items-center">
+        <p id="feedbackText" class="text-[16px] font-bold text-slate-700 leading-snug">
+          請移動滑鼠到右邊的輔助字型上（會自動放大喔！），點選符合<span class="text-red-600">紅色筆畫</span>的輔助字型。
         </p>
       </div>
 
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 30px;">
-        
-        <!-- 哲理類 -->
-        <div style="background: white; border-radius: 16px; border: 2px solid #93C5FD; overflow: hidden; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.08);">
-          <div style="background: linear-gradient(135deg, #1E3A8A, #2563EB); color: white; padding: 10px 14px; font-weight: 900; font-size: 15px; display: flex; justify-content: space-between;">
-            <span>● 哲理類 (7個字母)</span>
-            <span style="font-size: 12px; opacity: 0.9;">鍵位 A ~ G</span>
-          </div>
-          <div style="padding: 10px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <thead>
-                <tr style="background: #F1F5F9; color: #475569; text-align: left;">
-                  <th style="padding: 6px 8px;">字母 (鍵)</th>
-                  <th style="padding: 6px 8px;">齊全輔助字形</th>
-                  <th style="padding: 6px 8px;">課本例字</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">日 (A)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">日、曰、目</td>
-                  <td style="padding: 6px 8px; color: #64748B;">明、早、象、巴</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">月 (B)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">月、冂、爫、冖</td>
-                  <td style="padding: 6px 8px; color: #64748B;">朋、受、同、然、愛</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">金 (C)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">金、八、丷、儿</td>
-                  <td style="padding: 6px 8px; color: #64748B;">錯、分、四、曾</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">木 (D)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">木、寸、才</td>
-                  <td style="padding: 6px 8px; color: #64748B;">李、才、他</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">水 (E)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">水、氵、又、氺</td>
-                  <td style="padding: 6px 8px; color: #64748B;">冰、沒、求、雙、函</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">火 (F)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">火、灬、小、⺌、ハ</td>
-                  <td style="padding: 6px 8px; color: #64748B;">伙、堂、示、組、羔、尖</td>
-                </tr>
-                <tr>
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">土 (G)</td>
-                  <td style="padding: 6px 8px; color: #2563EB; font-weight: 700;">土、士</td>
-                  <td style="padding: 6px 8px; color: #64748B;">社、志、地</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+      <div class="rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 flex items-center justify-between min-h-[54px]">
+        <span class="text-xs font-bold text-slate-500">🔎 滑鼠指住預覽：</span>
+        <div id="hoverPreview" class="flex items-center gap-2.5 text-sm font-bold text-slate-400">
+          <span>移動滑鼠指住右邊任一字型</span>
         </div>
+      </div>
+    </section>
 
-        <!-- 筆畫類 -->
-        <div style="background: white; border-radius: 16px; border: 2px solid #FCD34D; overflow: hidden; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.08);">
-          <div style="background: linear-gradient(135deg, #B45309, #D97706); color: white; padding: 10px 14px; font-weight: 900; font-size: 15px; display: flex; justify-content: space-between;">
-            <span>● 筆畫類 (7個字母)</span>
-            <span style="font-size: 12px; opacity: 0.9;">鍵位 H ~ N</span>
-          </div>
-          <div style="padding: 10px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <thead>
-                <tr style="background: #F1F5F9; color: #475569; text-align: left;">
-                  <th style="padding: 6px 8px;">字母 (鍵)</th>
-                  <th style="padding: 6px 8px;">齊全輔助字形</th>
-                  <th style="padding: 6px 8px;">課本例字</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">竹 (H)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">竹、⺮、丿</td>
-                  <td style="padding: 6px 8px; color: #64748B;">竹、笛、自、反、身</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">戈 (I)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">戈、丶、广、ム</td>
-                  <td style="padding: 6px 8px; color: #64748B;">找、勺、應、允</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">十 (J)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">十、宀、穴</td>
-                  <td style="padding: 6px 8px; color: #64748B;">汁、寫、究</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">大 (K)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">大、乂、ナ、疒、犭</td>
-                  <td style="padding: 6px 8px; color: #64748B;">天、較、有、痛、狗</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">中 (L)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">中、丨、川、衤、肀</td>
-                  <td style="padding: 6px 8px; color: #64748B;">仲、巾、川、畫、被、肅</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">一 (M)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">一、厂、工、刁</td>
-                  <td style="padding: 6px 8px; color: #64748B;">旦、刁、曆、石、巧、逐</td>
-                </tr>
-                <tr>
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">弓 (N)</td>
-                  <td style="padding: 6px 8px; color: #D97706; font-weight: 700;">弓、フ、勹、ク、乙、ㄋ、⺄</td>
-                  <td style="padding: 6px 8px; color: #64748B;">引、句、包、乙、乃、風、弱</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+    <!-- 右側：四個輔助字型表 (8/12) -->
+    <section class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div id="table-哲理類" class="bg-white rounded-2xl shadow-sm border-2 border-emerald-300 overflow-visible">
+        <div class="bg-emerald-600 text-white px-3.5 py-2 rounded-t-xl flex items-center justify-between">
+          <span class="font-black text-base tracking-wide">① 哲理類（A–G）</span>
+          <span class="text-xs bg-emerald-700 px-2 py-0.5 rounded-full font-bold">日月金木水火土</span>
         </div>
-
-        <!-- 人體類 -->
-        <div style="background: white; border-radius: 16px; border: 2px solid #86EFAC; overflow: hidden; box-shadow: 0 4px 12px rgba(22, 163, 74, 0.08);">
-          <div style="background: linear-gradient(135deg, #15803D, #16A34A); color: white; padding: 10px 14px; font-weight: 900; font-size: 15px; display: flex; justify-content: space-between;">
-            <span>● 人體類 (4個字母)</span>
-            <span style="font-size: 12px; opacity: 0.9;">鍵位 O ~ R</span>
-          </div>
-          <div style="padding: 10px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <thead>
-                <tr style="background: #F1F5F9; color: #475569; text-align: left;">
-                  <th style="padding: 6px 8px;">字母 (鍵)</th>
-                  <th style="padding: 6px 8px;">齊全輔助字形</th>
-                  <th style="padding: 6px 8px;">課本例字</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">人 (O)</td>
-                  <td style="padding: 6px 8px; color: #16A34A; font-weight: 700;">人、亻、入、𠆢</td>
-                  <td style="padding: 6px 8px; color: #64748B;">你、他、內、介、合</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">心 (P)</td>
-                  <td style="padding: 6px 8px; color: #16A34A; font-weight: 700;">心、忄、匕、七</td>
-                  <td style="padding: 6px 8px; color: #64748B;">情、性、怡、勿、七</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">手 (Q)</td>
-                  <td style="padding: 6px 8px; color: #16A34A; font-weight: 700;">手、扌、龵</td>
-                  <td style="padding: 6px 8px; color: #64748B;">打、提、拿、拜、看</td>
-                </tr>
-                <tr>
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">口 (R)</td>
-                  <td style="padding: 6px 8px; color: #16A34A; font-weight: 700;">口</td>
-                  <td style="padding: 6px 8px; color: #64748B;">唱、叫、品、司</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <!-- 字形類 -->
-        <div style="background: white; border-radius: 16px; border: 2px solid #C4B5FD; overflow: hidden; box-shadow: 0 4px 12px rgba(124, 58, 237, 0.08);">
-          <div style="background: linear-gradient(135deg, #6D28D9, #7C3AED); color: white; padding: 10px 14px; font-weight: 900; font-size: 15px; display: flex; justify-content: space-between;">
-            <span>● 字形類 (6個字母)</span>
-            <span style="font-size: 12px; opacity: 0.9;">鍵位 S ~ Y</span>
-          </div>
-          <div style="padding: 10px;">
-            <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-              <thead>
-                <tr style="background: #F1F5F9; color: #475569; text-align: left;">
-                  <th style="padding: 6px 8px;">字母 (鍵)</th>
-                  <th style="padding: 6px 8px;">齊全輔助字形</th>
-                  <th style="padding: 6px 8px;">課本例字</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">尸 (S)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">尸、コ、匚</td>
-                  <td style="padding: 6px 8px; color: #64748B;">居、屋、展、局、區</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">廿 (T)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">廿、艹、龷</td>
-                  <td style="padding: 6px 8px; color: #64748B;">花、草、共、黃、舊</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">山 (U)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">山、凵、屮、乚</td>
-                  <td style="padding: 6px 8px; color: #64748B;">出、歲、凶、幽、逆、岳</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">女 (V)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">女、巛、ㄑ</td>
-                  <td style="padding: 6px 8px; color: #64748B;">好、始、巡、如、妹</td>
-                </tr>
-                <tr style="border-bottom: 1px solid #E2E8F0;">
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">田 (W)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">田、毌</td>
-                  <td style="padding: 6px 8px; color: #64748B;">男、畏、果、思、甲、申、貫</td>
-                </tr>
-                <tr>
-                  <td style="padding: 6px 8px; font-weight: 800; color: #1E293B;">卜 (Y)</td>
-                  <td style="padding: 6px 8px; color: #7C3AED; font-weight: 700;">卜、亠、辶、冫</td>
-                  <td style="padding: 6px 8px; color: #64748B;">外、高、這、道、冰、交</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
+        <div id="body-哲理類" class="divide-y divide-slate-100 p-1.5"></div>
       </div>
 
-    </div>
+      <div id="table-筆畫類" class="bg-white rounded-2xl shadow-sm border-2 border-sky-300 overflow-visible">
+        <div class="bg-sky-600 text-white px-3.5 py-2 rounded-t-xl flex items-center justify-between">
+          <span class="font-black text-base tracking-wide">② 筆畫類（H–N）</span>
+          <span class="text-xs bg-sky-700 px-2 py-0.5 rounded-full font-bold">竹戈十大中一弓</span>
+        </div>
+        <div id="body-筆畫類" class="divide-y divide-slate-100 p-1.5"></div>
+      </div>
 
+      <div id="table-人身類" class="bg-white rounded-2xl shadow-sm border-2 border-orange-300 overflow-visible">
+        <div class="bg-orange-500 text-white px-3.5 py-2 rounded-t-xl flex items-center justify-between">
+          <span class="font-black text-base tracking-wide">③ 人身類（O–R）</span>
+          <span class="text-xs bg-orange-600 px-2 py-0.5 rounded-full font-bold">人心手口</span>
+        </div>
+        <div id="body-人身類" class="divide-y divide-slate-100 p-1.5"></div>
+      </div>
+
+      <div id="table-字形類" class="bg-white rounded-2xl shadow-sm border-2 border-violet-300 overflow-visible">
+        <div class="bg-violet-600 text-white px-3.5 py-2 rounded-t-xl flex items-center justify-between">
+          <span class="font-black text-base tracking-wide">④ 字形類（S–Y）</span>
+          <span class="text-xs bg-violet-700 px-2 py-0.5 rounded-full font-bold">尸廿山女田卜</span>
+        </div>
+        <div id="body-字形類" class="divide-y divide-slate-100 p-1.5"></div>
+      </div>
+    </section>
   </main>
 
-  <!-- JavaScript Core -->
-  <!-- 🤖 四年級系統模組庫 (依賴順序外置載入，徹底根絕雙重維護) -->
-  <script src="js/config.js"></script>
-  <script src="js/quick.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/app.js"></script>
+  <!-- 去背懸浮皮卡丘與漫畫式隨行對話框（對話框顯示於皮卡丘上一行，絕不分離也不遮擋按鈕） -->
+  <div id="pikachuDock" class="fixed z-40 pointer-events-none" style="left: 12px; top: calc(100vh - 110px);">
+    <div id="pikachuBubble" class="pointer-events-none absolute bottom-full mb-1.5 left-0 w-[235px] bg-white/95 backdrop-blur-sm border-2 border-amber-400 rounded-2xl px-3 py-2 shadow-xl text-[13px] font-bold text-slate-800 leading-snug">
+      <span id="pikachuText">皮卡～歡迎來到速成拆碼小神探！先看紅色筆畫喔！</span>
+      <span id="pikachuTail" class="absolute -bottom-2 left-5 w-3.5 h-3.5 bg-white border-r-2 border-b-2 border-amber-400 rotate-45"></span>
+    </div>
+    <button id="pikachuBtn" type="button" class="pointer-events-auto pikachu-float w-24 h-24 bg-transparent border-0 p-0 cursor-pointer focus:outline-none" title="點一點皮卡丘聽加油話！">
+      <img src="assets/pikachu_guide.png" alt="皮卡丘小助手" class="w-full h-full object-contain drop-shadow-lg" />
+    </button>
+  </div>
 
+  <!-- 學習記錄彈窗 -->
+  <div id="summaryModal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full p-6 border-2 border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-slate-800">📊 本次速成拆碼練習記錄</h2>
+        <button id="closeSummaryBtn" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 font-black text-slate-600 cursor-pointer">✕</button>
+      </div>
+      <div id="summaryBody" class="space-y-3 text-sm text-slate-700"></div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="exportCsvBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm cursor-pointer">匯出練習明細 (CSV)</button>
+        <button id="closeSummaryBtn2" type="button" class="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-sm cursor-pointer">繼續練習</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. 第11周(功課1-4) & 第12周(功課1-3) 雲端同步字庫 (SSOT)
+    // =========================================================
+    const WORD_BANKS = {
+      W11_HW1: {
+        label: "第11周 功課1",
+        chars: "的一是了我不人在他有這個上們來到時大地為子中你說生國年著就那和要她出也得里後自以會家可下而過天去能對",
+        codes: "HI,M,AO,NN,HI,MF,O,KG,OD,KB,YR,OR,YM,ON,DO,MN,AI,K,GD,IF,ND,L,OF,YU,HM,WM,OQ,TA,YU,SL,HR,MV,VD,UU,PD,HI,WG,HE,HU,VO,OA,JO,MR,MY,ML,YR,MK,GI,IP,TI"
+      },
+      W11_HW2: {
+        label: "第11周 功課2",
+        chars: "小多然於心學麼之都好看起發當沒成只如事把還用第樣道想作種開美總從無情己面最女但現前些所同日手又行意動",
+        codes: "NC,NI,BF,YY,P,HD,II,IO,JL,VD,HU,GU,NE,FW,EE,IS,RC,VR,JN,QU,YV,BQ,HH,DE,YU,DP,OS,HG,AT,TK,VP,HO,OF,PB,SU,ML,AE,V,OM,MU,TN,YM,HL,BR,A,Q,NK,HN,YP,HS"
+      },
+      W11_HW3: {
+        label: "第11周 功課3",
+        chars: "方期它頭經長兒回位分愛老因很給名法間斯知世什兩次使身者被高已親其進此話常與活正感的一是了我不人在他有",
+        codes: "YS,TB,JP,MC,VM,SV,HU,WR,OT,CH,BE,JP,WK,HV,VR,NR,EI,AA,TL,OR,PT,OJ,MO,IO,OK,HH,JA,LE,YR,SU,YU,TC,YG,YP,YR,FB,HC,ER,MM,IP,HI,M,AO,NN,HI,MF,O,KG,OD,KB"
+      },
+      W11_HW4: {
+        label: "第11周 功課4",
+        chars: "這個上們來到時大地為子中你說生國年著就那和要她出也得里後自以會家可下而過天去能對小多然於心學麼之都好",
+        codes: "YR,OR,YM,ON,DO,MN,AI,K,GD,IF,ND,L,OF,YU,HM,WM,OQ,TA,YU,SL,HR,MV,VD,UU,PD,HI,WG,HE,HU,VO,OA,JO,MR,MY,ML,YR,MK,GI,IP,TI,NC,NI,BF,YY,P,HD,II,IO,JL,VD"
+      },
+      W12_HW1: {
+        label: "第12周 功課1",
+        chars: "伯破且思浪遠分候宮魚字助迷台香退夢日房象士段賣承民封客著劇判布密集花部讓七犯裝止老酒時露樹具圍木音較",
+        codes: "OA,ME,BM,WP,EV,YV,CH,OK,JR,NF,JD,BS,YD,IR,HA,YV,TN,A,HS,NO,JM,HE,GC,NO,RP,GI,JR,TA,YN,FN,KB,JU,OD,TP,YL,YV,JU,KU,VV,YM,JP,EW,AI,MR,DI,BC,WQ,D,YA,JK"
+      },
+      W12_HW2: {
+        label: "第12周 功課2",
+        chars: "因比石記早句吧素眾搖紅紀法白雜近都免波此結問釋事睡究提前整餐雨亞骨貴被夜麗受堅管擔脫臨投證以育案調也",
+        codes: "WK,PP,MR,YU,AJ,PR,RU,QF,WO,QU,VM,VU,EI,HA,YG,YL,JL,NU,EE,YP,VR,AR,HJ,JN,BM,JN,QO,TN,DM,YV,MY,MM,BB,LC,LE,YK,MP,BE,SG,HR,QR,BU,SR,QE,YT,VO,YB,JD,YR,PD"
+      },
+      W12_HW3: {
+        label: "第12周 功課3",
+        chars: "史幾雲冷亮床今息查算游持加軍陽保落足典顧之制吉揮河府哪院福激治禍姐即洲是委公副嚴達功商斯批休勝希差些",
+        codes: "LK,VI,MI,II,YU,ID,ON,HP,DM,HT,ED,QI,KR,BJ,NH,OD,TR,RO,TC,HC,IO,HN,GR,QJ,ER,II,RL,NU,IW,EK,ER,IR,VM,AL,EL,AO,HV,CI,MN,RK,YQ,MS,YR,TL,QP,OD,BS,KB,TM,YM"
+      }
+    };
+
+    // =========================================================
+    // 2. 四大類輔助字型表（含自訂 SVG 向量筆畫，跨裝置 100% 清晰）
+    // =========================================================
+    const RADICAL_GROUPS = [
+      { cat: "哲理類", key: "A", ch: "日", hint: "四四方方封閉的框，中間有一橫", shapes: [
+        { id: "A_ri", label: "日", tip: "長方形「日」字框", svg: '<rect x="7" y="4" width="14" height="20" fill="none" stroke="#1E293B" stroke-width="2.4"/><line x1="7" y1="14" x2="21" y2="14" stroke="#1E293B" stroke-width="2.2"/>' },
+        { id: "A_yue", label: "曰(扁日)", tip: "扁扁寬寬的「曰」字框", svg: '<rect x="4" y="8" width="20" height="12" fill="none" stroke="#1E293B" stroke-width="2.4"/><line x1="4" y1="14" x2="24" y2="14" stroke="#1E293B" stroke-width="2.2"/>' }
+      ]},
+      { cat: "哲理類", key: "B", ch: "月", hint: "像門框或月亮彎彎，或是爪字頭", shapes: [
+        { id: "B_rou", label: "⺝(月)", tip: "一撇配折鉤、裡面兩橫", svg: '<path d="M9 5 V24 M9 5 H19 V23 L16 20 M9 11 H19 M9 16 H19" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "B_jiong", label: "冂", tip: "下邊開口的門框「冂」（如：同）", svg: '<path d="M6 23 V6 H22 V23 L19 20" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "B_xi", label: "夕", tip: "一撇配橫折撇加一點（如：然、多）", svg: '<path d="M13 5 L7 14 M12 8 H20 L10 23 M11 13 L15 16" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "B_zhao", label: "爫", tip: "平撇下面有三點「爫」（如：愛、受）", svg: '<path d="M21 6 Q14 8 7 8 M8 14 L10 19 M14 13 L15 18 M21 12 L18 18" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' }
+      ]},
+      { cat: "哲理類", key: "C", ch: "金", hint: "像八字分開、兒字底或倒八兩點", shapes: [
+        { id: "C_jin", label: "金", tip: "完整「金」字或左偏旁「釒」（如：錢、鐵）", svg: '<path d="M14 3 Q10 8 4.5 11.5 M14 3 Q18 8 23.5 11.5 M9 11 H19 M7 15.5 H21 M14 11 V23.5 M8.5 18.5 L10.5 21.5 M19.5 18.5 L17.5 21.5 M5.5 23.5 H22.5" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "C_ba", label: "八", tip: "「金」倒轉的八字分開（如：只、谷、空、分）", svg: '<path d="M11 8 Q9 15 5 21 M16 7 Q19 15 23 21" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "C_er", label: "儿", tip: "「金」的變形左撇右豎彎鉤「儿」（如：四、西、見）", svg: '<path d="M11 6 Q11 16 6 22 M17 6 V20 Q17 22 23 22 L23 18" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "C_daoba", label: "丷", tip: "「金」下方的兩點「丶丿」（如：弟、曾、業、並）", svg: '<path d="M8 11 L11 16 M20 9 Q18 14 15 19" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "哲理類", key: "D", ch: "木", hint: "十字交叉配撇捺，或去撇捺的豎鉤／橫轉形", shapes: [
+        { id: "D_mu", label: "木", tip: "一橫一豎加撇捺「木」（如：李、林）", svg: '<path d="M5 11 H23 M14 4 V24 M14 11 L6 21 M14 11 L22 21" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "D_cun", label: "寸(無點)", tip: "「木」去撇捺，橫配豎鉤（無點，如：子、于）", svg: '<path d="M5 10 H23 M17 4 V23 L14 20" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "D_cai", label: "橫轉木", tip: "橫豎鉤逆時針轉九十度（如：也、他、地、皮）", svg: '<path d="M10 6 L10 22 M6 14 L20 11 L19 20 L16 18" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' }
+      ]},
+      { cat: "哲理類", key: "E", ch: "水", hint: "左邊三點水「氵」、水底「氺」或「又」", shapes: [
+        { id: "E_sandian", label: "氵", tip: "左邊三點水「氵」（如：沒、法、活）", svg: '<path d="M10 6 L14 9 M8 13 L13 15 M9 23 L14 18" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>' },
+        { id: "E_shui", label: "氺", tip: "豎鉤兩邊四小筆「氺」（如：求、泰）", svg: '<path d="M14 4 V23 L11 20 M7 10 L10 13 M6 19 L11 16 M21 10 L17 13 M17 16 L22 20" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' },
+        { id: "E_you", label: "又", tip: "橫撇配一捺交叉「又」（如：友、雙）", svg: '<path d="M7 7 H19 L7 22 M9 11 L22 22" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' }
+      ]},
+      { cat: "哲理類", key: "F", ch: "火", hint: "四點底「灬」、小字形或三點頭「⺍」", shapes: [
+        { id: "F_xiaotou", label: "⺌", tip: "小字頭「⺌」（如：堂、常）", svg: '<path d="M14 6 V17 M7 10 L10 15 M21 10 L18 15" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "F_xiao", label: "小", tip: "豎鉤兩點「小」（如：示、不）", svg: '<path d="M14 5 V22 L11 19 M8 12 L5 18 M20 12 L23 18" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "F_sandian", label: "⺍", tip: "上方三點「⺍」（如：學、營）", svg: '<path d="M6 10 L9 16 M13 9 L15 15 M22 9 L19 16" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "F_sidian", label: "灬", tip: "底下四點火「灬」（如：然、照、點）", svg: '<path d="M6 12 L4 18 M11 12 L11 18 M17 12 L18 18 M22 12 L25 18" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' }
+      ]},
+      { cat: "哲理類", key: "G", ch: "土", hint: "上面長橫叫「士」，下面長橫叫「土」", shapes: [
+        { id: "G_shi", label: "士", tip: "上長下短「士」（如：志、吉）", svg: '<path d="M5 11 H23 M14 5 V21 M8 21 H20" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "G_tu", label: "土", tip: "上短下長「土」（如：地、在、去）", svg: '<path d="M8 11 H20 M14 5 V21 M4 21 H24" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "H", ch: "竹", hint: "斜斜一撇「丿」、竹字頭「⺮」或撇廠", shapes: [
+        { id: "H_zhutou", label: "⺮", tip: "竹字頭「⺮」（如：第、管）", svg: '<path d="M8 6 L5 14 M7 10 H13 M9 10 L11 14 M18 6 L15 14 M17 10 H24 M19 10 L21 14" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' },
+        { id: "H_pie", label: "丿", tip: "單獨一斜撇「丿」（如：的、我、生）", svg: '<path d="M19 5 Q15 15 7 23" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>' },
+        { id: "H_chang", label: "厂", tip: "一撇配一豎撇「厂」（如：自、反）", svg: '<path d="M20 5 L8 9 V15 Q8 20 5 23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "I", ch: "戈", hint: "單獨一點「丶」、廣字旁「广」或「厶」", shapes: [
+        { id: "I_ge", label: "戈", tip: "完整「戈」字形（如：錢、幾、機、我）", svg: '<path d="M5 11 H22 M14 4 Q14 17 22 23 L24 19 M20 14 L10 23 M18 6 L21 9" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "I_dian", label: "丶", tip: "單獨一點「丶」（如：的、為、之）", svg: '<path d="M11 10 L17 17" fill="none" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round"/>' },
+        { id: "I_guang", label: "广", tip: "點橫加撇「广」（如：應、床、府）", svg: '<path d="M14 4 L16 8 M7 9 H23 M7 9 V16 Q7 21 4 24" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "I_si", label: "厶", tip: "撇折加一點「厶」（如：去、公、台）", svg: '<path d="M14 6 L7 19 H20 M17 14 L22 21" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "J", ch: "十", hint: "十字交叉「十」或寶蓋頭「宀」", shapes: [
+        { id: "J_shi", label: "十", tip: "一橫一豎交叉「十」（如：車、古）", svg: '<path d="M5 14 H23 M14 5 V23" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "J_baogai", label: "宀", tip: "屋頂寶蓋頭「宀」（如：家、字、寫）", svg: '<path d="M14 4 L15 8 M6 10 L5 15 M6 10 H23 L20 15" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "K", ch: "大", hint: "撇捺交叉「乂」、病字旁「疒」或反犬旁「犭」", shapes: [
+        { id: "K_da", label: "大", tip: "橫撇捺「大」（如：天、太）", svg: '<path d="M5 11 H23 M14 5 V13 L6 23 M14 13 L23 23" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "K_yi", label: "乂", tip: "兩筆交叉打叉「乂」（如：史、有、在）", svg: '<path d="M7 7 L21 21 M21 7 L7 21" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "K_na", label: "ナ", tip: "一橫一撇「ナ」（如：有、布、在）", svg: '<path d="M5 10 H23 M15 4 Q12 15 6 23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "K_bing", label: "疒", tip: "病字旁「疒」（如：痛、疾）", svg: '<path d="M15 4 L16 7 M8 8 H23 M8 8 V17 Q8 22 5 24 M4 12 L7 14 M4 19 L8 16" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' },
+        { id: "K_quan", label: "犭", tip: "反犬旁「犭」（如：犯、狗）", svg: '<path d="M18 5 L8 14 M11 8 Q17 16 14 23 L11 21 M14 14 L7 21" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "L", ch: "中", hint: "直直一豎「丨」、豎撇「丿」或衣字旁「衤」", shapes: [
+        { id: "L_shu", label: "丨", tip: "直直一豎「丨」（如：中、史、上）", svg: '<path d="M14 4 V24" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>' },
+        { id: "L_shupie", label: "丿(豎)", tip: "先直後撇「丿」（如：巾、川）", svg: '<path d="M16 4 V14 Q16 20 8 24" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>' },
+        { id: "L_yu", label: "肀", tip: "三橫貫穿一豎「肀」（如：畫、書）", svg: '<path d="M7 8 H20 V17 M4 13 H24 M7 17 H20 M14 4 V24" fill="none" stroke="#1E293B" stroke-width="2.0" stroke-linecap="round"/>' },
+        { id: "L_yi", label: "衤", tip: "衣字旁一點橫撇「衤」（如：被、補）", svg: '<path d="M13 4 L15 7 M7 10 H18 L7 19 M14 14 V24 M14 15 L20 18" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "M", ch: "一", hint: "平平一橫「一」、廠字「厂」或「工」", shapes: [
+        { id: "M_yi", label: "一", tip: "平平一橫「一」（如：一、可、下、天）", svg: '<path d="M4 14 H24" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>' },
+        { id: "M_chang", label: "厂", tip: "一橫配左撇「厂」（如：原、壓）", svg: '<path d="M6 7 H23 M7 7 V16 Q7 21 4 24" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "M_shi", label: "𠂇", tip: "橫撇下面無封（如：石、面、百）", svg: '<path d="M5 8 H23 M12 8 Q11 16 6 22" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "M_gong", label: "工", tip: "上下兩橫中間一豎「工」（如：巧、空）", svg: '<path d="M6 7 H22 M14 7 V21 M5 21 H23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "筆畫類", key: "N", ch: "弓", hint: "各種轉彎、勾起來的筆畫（亅、乙、乛、𠃌）", shapes: [
+        { id: "N_gou", label: "亅", tip: "一豎帶勾「亅」（如：子、了、小）", svg: '<path d="M15 4 V22 L10 19" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>' },
+        { id: "N_yi", label: "乙", tip: "橫折彎鉤「乙」（如：吃、幾、九）", svg: '<path d="M6 7 H19 L9 18 Q9 22 18 22 L22 18" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "N_henggou", label: "乛", tip: "橫勾「乛」（如：寫、了、軍）", svg: '<path d="M6 10 H21 L17 17" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "N_zhe", label: "𠃌", tip: "橫折鉤「𠃌」（如：免、多、名）", svg: '<path d="M7 7 H19 L17 21 L14 18" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "N_feng", label: "⺄", tip: "橫斜彎鉤「⺄」（如：風、沒、氣）", svg: '<path d="M6 8 H16 Q16 19 22 22 L24 18" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' }
+      ]},
+      { cat: "人身類", key: "O", ch: "人", hint: "單人旁「亻」、人字頭「𠆢」或撇捺「人」", shapes: [
+        { id: "O_ren", label: "人", tip: "一撇一捺「人」（如：人、大、火）", svg: '<path d="M15 4 Q12 16 5 23 M13 12 L23 23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "O_danren", label: "亻", tip: "左邊單人旁「亻」（如：他、你、們）", svg: '<path d="M16 5 L6 16 M12 11 V24" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "O_ru", label: "入", tip: "捺比撇高「入」（如：入、內）", svg: '<path d="M12 12 L5 23 M10 6 L23 23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "O_renzi", label: "𠂉", tip: "臥人頭：一撇配一橫「𠂉」（如：年、知、每）", svg: '<path d="M12 5 L6 17 M10 11 H23" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "O_rentou", label: "𠆢", tip: "人字蓋頂「𠆢」（如：會、今、合）", svg: '<path d="M14 5 L4 18 M14 5 L24 18" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' }
+      ]},
+      { cat: "人身類", key: "P", ch: "心", hint: "心、豎心邊「忄」、左1右2點「⺗」、勹、匕、七、斜鉤貫橫", shapes: [
+        { id: "P_xin", label: "心", tip: "三點加臥鉤「心」（如：心、思、感）", svg: '<path d="M6 13 L4 19 M10 12 Q10 21 18 21 L20 17 M14 8 L17 12 M22 11 L25 16" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "P_shuxin", label: "忄", tip: "「心」字偏旁豎心邊「忄」（如：情、快、怕）", svg: '<path d="M9 11 L7 16 M14 4 V24 M18 11 L21 14" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "P_xindi", label: "⺗", tip: "左一點、右兩點配豎鉤（如：恭、慕、添）", svg: '<path d="M12 5 V22 L9 19 M6 13 L4 18 M17 12 L19 16 M22 11 L24 16" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' },
+        { id: "P_bao", label: "勹", tip: "撇配橫折鉤「勹」（如：句、的、包、忽）", svg: '<path d="M11 4 L6 13 M9 9 H21 L18 22 L15 19" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "P_bi", label: "匕", tip: "橫不貫穿豎彎「匕」（如：比、北、化、它）", svg: '<path d="M11 12 H21 M11 5 V18 Q11 22 20 22 L22 19" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "P_qi", label: "七", tip: "橫貫穿豎彎「七」（如：七、切、世）", svg: '<path d="M5 13 H22 M12 5 V18 Q12 22 20 22 L22 19" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "P_yi", label: "斜鉤貫橫", tip: "橫貫穿斜鉤（無點，如：代、武、民）", svg: '<path d="M6 12 H22 M13 4 Q14 16 22 23 L23 19" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' }
+      ]},
+      { cat: "人身類", key: "Q", ch: "手", hint: "左邊提手旁「扌」、雙橫「キ」、三橫斜撇或「牛」", shapes: [
+        { id: "Q_tishou", label: "扌", tip: "左邊提手旁「扌」（如：把、拍、提）", svg: '<path d="M7 10 H21 M15 4 V23 L12 20 M6 18 L21 13" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "Q_sanheng", label: "キ", tip: "兩橫穿一豎「キ」（如：青、表、靜）", svg: '<path d="M7 10 H21 M5 17 H23 M14 5 V24" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "Q_fu", label: "𠂇", tip: "兩橫穿斜撇「𠂇」（如：春、看、表）", svg: '<path d="M8 10 H21 M6 16 H22 M14 4 Q14 15 7 24" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "Q_niu", label: "㐄", tip: "「年」字下半部「㐄」（如：年、舞、降）", svg: '<path d="M8 10 H21 M8 10 V17 M4 17 H24 M14 4 V25" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' }
+      ]},
+      { cat: "人身類", key: "R", ch: "口", hint: "小小一個方框「口」", shapes: [
+        { id: "R_kou", label: "口", tip: "小方框「口」（如：只、和、說、可）", svg: '<rect x="6" y="7" width="16" height="14" fill="none" stroke="#1E293B" stroke-width="2.6"/>' }
+      ]},
+      { cat: "字形類", key: "S", ch: "尸", hint: "各種半包圍的拐角（匚、コ、フ、尸）", shapes: [
+        { id: "S_shi", label: "尸", tip: "上框下長撇「尸」（如：局、屋、居）", svg: '<path d="M7 6 H21 V12 H7 M7 6 V16 Q7 21 4 24" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round"/>' },
+        { id: "S_fang", label: "匚", tip: "右邊開口的框「匚」（如：區、醫）", svg: '<path d="M22 6 H7 V22 H22" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "S_kou_open", label: "コ", tip: "左邊開口的框「コ」（如：那、雪、尋）", svg: '<path d="M6 7 H21 V21 H6" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "S_dao", label: "フ", tip: "橫折或「刀」形（如：刀、書、司）", svg: '<path d="M6 8 H21 L17 22" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "S_chang_top", label: "𠂇(長)", tip: "豎橫形（如：長、展上）", svg: '<path d="M8 6 V21 M8 6 H21 M8 12 H19 M8 17 H19" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' }
+      ]},
+      { cat: "字形類", key: "T", ch: "廿", hint: "草字頭「艹」、兩豎配一橫「廿」或「並 / 廾」", shapes: [
+        { id: "T_cao", label: "艹", tip: "草字頭「艹」（如：期、花、落、著）", svg: '<path d="M4 13 H24 M9 6 V19 M19 6 V19" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "T_ye", label: "业", tip: "中間兩豎兩點一橫「业」（如：業、對）", svg: '<path d="M10 5 V20 M18 5 V20 M5 12 H23 M4 20 H24" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "T_sa", label: "卌", tip: "三豎或「共 / 虛」", svg: '<path d="M4 13 H24 M8 6 V21 M14 6 V21 M20 6 V21" fill="none" stroke="#1E293B" stroke-width="2.1" stroke-linecap="round"/>' },
+        { id: "T_bing", label: "䒑", tip: "兩點一橫「䒑」（如：前、並、差）", svg: '<path d="M9 7 L11 13 M19 7 L17 13 M4 17 H24" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "T_gong", label: "廾", tip: "一橫兩腳「廾」（如：開、升、典）", svg: '<path d="M4 12 H24 M10 6 V17 Q10 21 6 23 M18 6 V23" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' }
+      ]},
+      { cat: "字形類", key: "U", ch: "山", hint: "上面開口的盒子「凵」、豎折「乚」或「山」", shapes: [
+        { id: "U_shan", label: "山", tip: "山峰形「山」（如：山、仙、歲）", svg: '<path d="M14 5 V21 M6 10 V21 H22 V10" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "U_kan", label: "凵", tip: "上邊開口的框「凵」（如：出、凶、畫）", svg: '<path d="M6 7 V21 H22 V7" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "U_shuzhe", label: "乚(己)", tip: "豎折／豎彎鉤「乚」（如：亮、說、己）", svg: '<path d="M9 6 V20 H22" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "U_che", label: "屮", tip: "小山配一豎「屮」（如：逆、塑）", svg: '<path d="M7 9 V16 H21 V9 M14 5 V23" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' }
+      ]},
+      { cat: "字形類", key: "V", ch: "女", hint: "女、撇折「ㄥ」、豎折「∟」、豎提「レ」、斜鉤「㇂」、衣底「𧘇」", shapes: [
+        { id: "V_nv", label: "女", tip: "「女」字原形（如：好、她、姐）", svg: '<path d="M12 5 L8 16 L20 22 M19 10 Q16 19 6 23 M4 11 H24" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>' },
+        { id: "V_zhe", label: "ㄥ", tip: "「女」字撇折（如：繑絲邊、經、紅、紀）", svg: '<path d="M16 6 L8 18 L19 16" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "V_shuzhe", label: "∟", tip: "逆時針轉45度成豎折（如：亡、區、切）", svg: '<path d="M8 6 V20 H21" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "V_shuti", label: "レ", tip: "逆時針轉45度成豎提（如：以、長、民、很）", svg: '<path d="M10 5 V22 L20 16" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "V_xiegou", label: "㇂", tip: "逆時針轉45度成斜鉤（如：鼠字有關字）", svg: '<path d="M10 5 Q11 17 19 22 L19 17" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "V_yi", label: "𧘇", tip: "豎提加右邊撇捺（如：衣、遠、裝、旅）", svg: '<path d="M8 6 V21 L14 17 M21 9 L14 15 M12 11 L23 22" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>' }
+      ]},
+      { cat: "字形類", key: "W", ch: "田", hint: "田字格「田」、大大外框「囗」或延伸相交帶鉤外框", shapes: [
+        { id: "W_tian", label: "田", tip: "田字格「田」（如：思、里、畫）", svg: '<rect x="5" y="6" width="18" height="16" fill="none" stroke="#1E293B" stroke-width="2.3"/><line x1="14" y1="6" x2="14" y2="22" stroke="#1E293B" stroke-width="2.0"/><line x1="5" y1="14" x2="23" y2="14" stroke="#1E293B" stroke-width="2.0"/>' },
+        { id: "W_wei", label: "囗", tip: "「田」字外圍「囗」（內含其他筆畫，如：國、因、回）", svg: '<rect x="5" y="5" width="18" height="18" fill="none" stroke="#1E293B" stroke-width="2.5"/>' },
+        { id: "W_mu", label: "毋框", tip: "橫折與豎折尾部延長相交並加鉤（如：母、每、海）", svg: '<path d="M10 6 L7 19 H22 M10 6 H19 L17 23 L14 20" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' }
+      ]},
+      { cat: "字形類", key: "Y", ch: "卜", hint: "卜、點變橫「⺊」、點橫「亠」、艇仔邊「辶」或上下兩點", shapes: [
+        { id: "Y_bu", label: "卜", tip: "一豎一點「卜」（如：下、外）", svg: '<path d="M12 4 V24 M12 12 L21 17" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "Y_heng", label: "⺊", tip: "將「卜」字的點變成橫（如：上、占、止）", svg: '<path d="M11 4 V24 M11 13 H22" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>' },
+        { id: "Y_tou", label: "亠", tip: "一點一橫「亠」（如：亮、說、方、於）", svg: '<path d="M14 8 L15 11 M6 14 H22" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round"/>' },
+        { id: "Y_chuo", label: "辶", tip: "艇仔邊／走之底「辶」（如：這、道、進、遠）", svg: '<path d="M8 5 L11 8 M5 12 H11 L8 17 L11 20 L6 22 M11 20 L23 22" fill="none" stroke="#1E293B" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>' },
+        { id: "Y_liangdian", label: "兩點", tip: "豎變點，上下斜排兩點（如：於、冬、寒）", svg: '<path d="M12 7 L17 12 M10 16 L15 21" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>' }
+      ]}
+    ];
+
+    const SHAPE_MAP = {};
+    const LETTER_MAP = {};
+    RADICAL_GROUPS.forEach(g => {
+      LETTER_MAP[g.key] = g;
+      g.shapes.forEach(s => {
+        SHAPE_MAP[s.id] = { ...s, key: g.key, ch: g.ch, cat: g.cat, groupHint: g.hint };
+      });
+    });
+
+    const CHAR_META = window.CHAR_META || {};
+
+    // =========================================================
+    // 3. 狀態管理、新手逐行巡檢與 30 秒防呆機制
+    // =========================================================
+    let state = {
+      loggedIn: false,
+      cls: "",
+      num: "",
+      bankKey: "W11_HW1",
+      mode: "novice", // "novice" | "expert"
+      questions: [],
+      qIndex: 0,
+      phase: "first",
+      firstErrors: 0,
+      lastErrors: 0,
+      hintUsed: false,
+      firstTryCleanCount: 0,
+      soundOn: true,
+      logs: []
+    };
+
+    const strokeCache = {};
+    let audioCtx = null;
+    let idleTimer = null;
+    let patrolTimer = null;
+    let patrolIndex = 0;
+
+    const PIKACHU_CHEERS = [
+      "皮卡～慢慢看筆畫形狀，你一定找得到的！",
+      "皮卡皮！滑鼠指住右邊字型會變大，看清楚再點喔！",
+      "皮卡丘幫你加油！先找紅色首碼，再找藍色尾碼！",
+      "卡關了嗎？按一下【💡 提示在哪一表】就有線索囉！"
+    ];
+
+    function populateStudentIds() {
+      const sel = document.getElementById("loginNum");
+      for (let i = 1; i <= 36; i++) {
+        const opt = document.createElement("option");
+        opt.value = String(i);
+        opt.textContent = `${i} 號`;
+        sel.appendChild(opt);
+      }
+    }
+
+    function setPikachuSpeak(msg, mood) {
+      const bubble = document.getElementById("pikachuBubble");
+      const tail = document.getElementById("pikachuTail");
+      const textEl = document.getElementById("pikachuText");
+      textEl.textContent = msg;
+      bubble.classList.remove("border-amber-400", "border-red-400", "border-emerald-400", "border-sky-400", "bg-amber-50", "bg-emerald-50", "bg-sky-50", "bg-white/95");
+      if (tail) tail.classList.remove("border-amber-400", "border-red-400", "border-emerald-400", "border-sky-400");
+      if (mood === "alert") {
+        bubble.classList.add("border-red-400", "bg-amber-50");
+        if (tail) tail.classList.add("border-red-400");
+      } else if (mood === "win") {
+        bubble.classList.add("border-emerald-400", "bg-emerald-50");
+        if (tail) tail.classList.add("border-emerald-400");
+      } else if (mood === "scan") {
+        bubble.classList.add("border-sky-400", "bg-sky-50");
+        if (tail) tail.classList.add("border-sky-400");
+      } else {
+        bubble.classList.add("border-amber-400", "bg-white/95");
+        if (tail) tail.classList.add("border-amber-400");
+      }
+    }
+
+    function positionBubble(mode) {
+      const bubble = document.getElementById("pikachuBubble");
+      const tail = document.getElementById("pikachuTail");
+      if (!bubble || !tail) return;
+      // 重置方向
+      bubble.style.left = "";
+      bubble.style.right = "";
+      bubble.style.top = "";
+      bubble.style.bottom = "";
+      tail.style.left = "";
+      tail.style.right = "";
+      tail.style.top = "";
+      tail.style.bottom = "";
+      tail.classList.remove("border-r-2", "border-b-2", "border-l-2", "border-t-2");
+
+      if (mode === "home") {
+        bubble.style.bottom = "100%";
+        bubble.style.marginBottom = "6px";
+        bubble.style.left = "0px";
+        tail.style.bottom = "-7px";
+        tail.style.left = "22px";
+        tail.classList.add("border-r-2", "border-b-2");
+      } else if (mode === "header-left") {
+        // 日 (A) 行：對話框顯示在 ① 哲理類（A–G）標題列之中，絕不擋住月 (B) 行
+        bubble.style.bottom = "100%";
+        bubble.style.marginBottom = "2px";
+        bubble.style.left = "46px";
+        tail.style.bottom = "-7px";
+        tail.style.left = "14px";
+        tail.classList.add("border-r-2", "border-b-2");
+      } else if (mode === "header-right") {
+        // 竹 (H) 行：對話框顯示在 ② 筆畫類（H–N）標題列之中，絕不擋住戈 (I) 行
+        bubble.style.bottom = "100%";
+        bubble.style.marginBottom = "2px";
+        bubble.style.right = "46px";
+        tail.style.bottom = "-7px";
+        tail.style.right = "14px";
+        tail.classList.add("border-r-2", "border-b-2");
+      } else {
+        // 其餘各列：顯示在皮卡丘上一行
+        bubble.style.bottom = "100%";
+        bubble.style.marginBottom = "6px";
+        bubble.style.right = "0px";
+        tail.style.bottom = "-7px";
+        tail.style.right = "18px";
+        tail.classList.add("border-r-2", "border-b-2");
+      }
+    }
+
+    function dockPikachuHome() {
+      const dock = document.getElementById("pikachuDock");
+      const btn = document.getElementById("pikachuBtn");
+      if (btn) {
+        btn.classList.remove("w-14", "h-14");
+        btn.classList.add("w-24", "h-24");
+      }
+      positionBubble("home");
+      dock.style.left = "12px";
+      dock.style.top = `${Math.max(150, window.innerHeight - 108)}px`;
+    }
+
+    function movePikachuToRow(key, cat) {
+      const rowEl = document.getElementById("row-" + key);
+      const dock = document.getElementById("pikachuDock");
+      const btn = document.getElementById("pikachuBtn");
+      if (!rowEl || !dock) return;
+      if (btn) {
+        btn.classList.remove("w-24", "h-24");
+        btn.classList.add("w-14", "h-14");
+      }
+      const rect = rowEl.getBoundingClientRect();
+      const isLeftColTable = (cat === "哲理類" || cat === "人身類");
+      const targetLeft = isLeftColTable
+        ? Math.max(6, rect.left - 54)
+        : Math.min(window.innerWidth - 60, rect.right + 2);
+      const targetTop = Math.max(62, Math.min(window.innerHeight - 70, rect.top + (rect.height / 2) - 28));
+
+      // 日(A) 與 竹(H) 顯示在「① 哲理類 / ② 筆畫類」標題列之中；其餘各列顯示在皮卡丘上一行
+      if (key === "A") {
+        positionBubble("header-left");
+      } else if (key === "H") {
+        positionBubble("header-right");
+      } else {
+        positionBubble(isLeftColTable ? "above-left" : "above-right");
+      }
+
+      dock.style.left = `${targetLeft}px`;
+      dock.style.top = `${targetTop}px`;
+    }
+
+    function stopPatrol(keepHome = true) {
+      if (patrolTimer) {
+        clearTimeout(patrolTimer);
+        patrolTimer = null;
+      }
+      document.querySelectorAll("[id^='row-']").forEach(r => r.classList.remove("row-scan-highlight"));
+      if (keepHome) dockPikachuHome();
+    }
+
+    function startPatrol() {
+      stopPatrol(false);
+      if (!state.loggedIn || state.mode !== "novice" || state.phase === "done") {
+        dockPikachuHome();
+        return;
+      }
+      patrolIndex = 0;
+
+      function step() {
+        if (!state.loggedIn || state.mode !== "novice" || state.phase === "done") {
+          stopPatrol(true);
+          return;
+        }
+        document.querySelectorAll("[id^='row-']").forEach(r => r.classList.remove("row-scan-highlight"));
+        if (patrolIndex >= RADICAL_GROUPS.length) {
+          stopPatrol(true);
+          setPikachuSpeak("皮卡！四個表巡完一輪囉，還找不到可以按【💡 提示在哪一表】！", "alert");
+          return;
+        }
+        const g = RADICAL_GROUPS[patrolIndex];
+        const rowEl = document.getElementById("row-" + g.key);
+        if (rowEl) rowEl.classList.add("row-scan-highlight");
+        movePikachuToRow(g.key, g.cat);
+
+        const partLabel = state.phase === "first" ? "紅色首碼" : "藍色尾碼";
+        setPikachuSpeak(`皮卡？${partLabel}在【${g.cat}】的「${g.ch} (${g.key})」這一行嗎？`, "scan");
+
+        patrolIndex++;
+        patrolTimer = setTimeout(step, 4000);
+      }
+
+      // 稍微延遲 400ms 開始巡檢，讓學生先看清楚左邊字
+      patrolTimer = setTimeout(step, 400);
+    }
+
+    function clearIdleTimer() {
+      if (idleTimer) {
+        clearTimeout(idleTimer);
+        idleTimer = null;
+      }
+      const btn = document.getElementById("tier2HintBtn");
+      if (btn) btn.classList.remove("hint-flash");
+    }
+
+    function startIdleTimer() {
+      clearIdleTimer();
+      if (!state.loggedIn) return;
+      idleTimer = setTimeout(() => {
+        if (state.phase === "done") return;
+        const btn = document.getElementById("tier2HintBtn");
+        if (btn) btn.classList.add("hint-flash");
+        const colorName = state.phase === "first" ? "紅色首碼" : "藍色尾碼";
+        if (state.mode === "expert") {
+          setPikachuSpeak(`皮卡～已經過了 30 秒囉！快點一下閃爍的【💡 提示在哪一表】找「${colorName}」線索吧！`, "alert");
+        }
+      }, 30000);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const novBtn = document.getElementById("modeNoviceBtn");
+      const expBtn = document.getElementById("modeExpertBtn");
+      if (mode === "novice") {
+        novBtn.className = "px-2.5 py-1 rounded-lg text-xs font-black bg-amber-400 text-slate-900 cursor-pointer transition-colors";
+        expBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition-colors";
+        startPatrol();
+      } else {
+        expBtn.className = "px-2.5 py-1 rounded-lg text-xs font-black bg-amber-400 text-slate-900 cursor-pointer transition-colors";
+        novBtn.className = "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition-colors";
+        stopPatrol(true);
+        setPikachuSpeak("⚡ 已切換為高手模式！皮卡丘會在左下角為你加油！", "normal");
+      }
+    }
+
+    function playTone(type) {
+      if (!state.soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        if (type === "ok") {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.14);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
+        } else if (type === "win") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.09);
+          osc.frequency.setValueAtTime(783.99, now + 0.18);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else {
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(240, now);
+          osc.frequency.linearRampToValueAtTime(190, now + 0.15);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+          osc.start(now);
+          osc.stop(now + 0.18);
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================
+    // 4. 渲染右邊四大類輔助字型表
+    // =========================================================
+    function renderTables() {
+      const cats = ["哲理類", "筆畫類", "人身類", "字形類"];
+      cats.forEach(cat => {
+        const container = document.getElementById("body-" + cat);
+        container.innerHTML = "";
+        const rows = RADICAL_GROUPS.filter(g => g.cat === cat);
+        rows.forEach(row => {
+          const rowEl = document.createElement("div");
+          rowEl.id = "row-" + row.key;
+          rowEl.className = "flex items-center gap-2 px-2 py-1.5 transition-colors hover:bg-slate-50";
+
+          const keyBadge = document.createElement("div");
+          keyBadge.className = "w-16 shrink-0 flex items-center justify-between bg-slate-100 border border-slate-200 rounded-lg px-2 py-1";
+          keyBadge.innerHTML = `<span class="char-font text-lg font-black text-slate-800">${row.ch}</span><span class="text-xs font-black text-slate-500">${row.key}</span>`;
+          rowEl.appendChild(keyBadge);
+
+          const shapesWrap = document.createElement("div");
+          shapesWrap.className = "flex flex-wrap items-center gap-1.5 flex-1";
+          row.shapes.forEach(s => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "aux-btn";
+            btn.dataset.shapeId = s.id;
+            btn.dataset.letterKey = row.key;
+            btn.setAttribute("aria-label", `${row.ch}(${row.key}) ${s.label}`);
+            btn.innerHTML = `<span class="aux-glyph"><svg viewBox="0 0 28 28" class="w-7 h-7">${s.svg}</svg></span>`;
+
+            btn.addEventListener("mouseenter", () => showHoverPreview(row, s));
+            btn.addEventListener("mouseleave", clearHoverPreview);
+            btn.addEventListener("click", () => handleShapeClick(s.id, row.key, btn));
+            shapesWrap.appendChild(btn);
+          });
+          rowEl.appendChild(shapesWrap);
+          container.appendChild(rowEl);
+        });
+      });
+    }
+
+    function showHoverPreview(row, shape) {
+      const el = document.getElementById("hoverPreview");
+      el.innerHTML = `
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-amber-50 border border-amber-300">
+          <svg viewBox="0 0 28 28" class="w-7 h-7">${shape.svg}</svg>
+        </span>
+        <span class="text-slate-800 font-black">${row.ch} (${row.key}) — ${shape.label}</span>
+        <span class="text-xs text-slate-500 font-medium hidden sm:inline">${shape.tip}</span>
+      `;
+    }
+
+    function clearHoverPreview() {
+      const el = document.getElementById("hoverPreview");
+      el.innerHTML = `<span class="text-slate-400">移動滑鼠指住右邊任一字型</span>`;
+    }
+
+    // =========================================================
+    // 5. 載入字庫與渲染左邊著色中文字（全 272 字精準筆畫索引）
+    // =========================================================
+    function loadBank(bankKey) {
+      state.bankKey = bankKey;
+      const bank = WORD_BANKS[bankKey];
+      const chars = Array.from(bank.chars);
+      const codes = bank.codes.split(",");
+      state.questions = chars.map((ch, idx) => ({
+        ch,
+        code: codes[idx] || ""
+      }));
+      state.qIndex = 0;
+      loadQuestion();
+    }
+
+    function getTargetShapes(q) {
+      const meta = CHAR_META[q.ch];
+      const firstKey = q.code[0];
+      const lastKey = q.code.length > 1 ? q.code[q.code.length - 1] : null;
+      return {
+        firstKey,
+        lastKey,
+        firstShape: meta ? meta.firstShape : (LETTER_MAP[firstKey]?.shapes[0]?.id || null),
+        lastShape: lastKey ? (meta && meta.lastShape ? meta.lastShape : (LETTER_MAP[lastKey]?.shapes[0]?.id || null)) : null,
+        firstStrokes: meta ? meta.firstStrokes : [],
+        lastStrokes: meta ? meta.lastStrokes : [],
+        firstHint: meta && meta.firstHint ? meta.firstHint : `看【紅色】首碼筆畫，想想它像「${LETTER_MAP[firstKey]?.cat}」的哪一個字型？`,
+        lastHint: lastKey ? (meta && meta.lastHint ? meta.lastHint : `看【藍色】尾碼筆畫，想想它像「${LETTER_MAP[lastKey]?.cat}」的哪一個字型？`) : ""
+      };
+    }
+
+    async function renderTargetChar(q, target) {
+      const canvas = document.getElementById("charCanvas");
+      const badge = document.getElementById("strokeBadge");
+      canvas.innerHTML = `<span class="char-font text-8xl font-bold text-slate-800">${q.ch}</span>`;
+      badge.classList.add("hidden");
+
+      try {
+        let data = strokeCache[q.ch];
+        if (!data) {
+          const res = await fetch(`https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/${encodeURIComponent(q.ch)}.json`);
+          if (res.ok) {
+            data = await res.json();
+            strokeCache[q.ch] = data;
+          }
+        }
+        if (data && Array.isArray(data.strokes)) {
+          const fSet = new Set(target.firstStrokes || []);
+          const lSet = new Set(target.lastStrokes || []);
+          const hasExactStrokes = fSet.size > 0 || lSet.size > 0;
+
+          const paths = data.strokes.map((d, idx) => {
+            let fill = "#334155";
+            if (hasExactStrokes) {
+              if (fSet.has(idx)) fill = "#E53935";
+              else if (lSet.has(idx)) fill = "#1E88E5";
+            }
+            return `<path d="${d}" fill="${fill}"></path>`;
+          }).join("");
+
+          canvas.innerHTML = `
+            <svg viewBox="0 0 1024 1024" class="w-36 h-36">
+              <g transform="scale(1, -1) translate(0, -900)">
+                ${paths}
+              </g>
+            </svg>
+          `;
+          const VERIFIED_HKCARDS = new Set(["的","一","是","了","我","不","人","在","他","有","這","個","上","們","來","到","時","大","地","為","子","中","你","說","生","國","年","著","就","那","和","要","她","出","也","得","里","後","自","以","會","家","可","下","而","過","天","去","能","對","小","多","然","於","心","學","麼","之","都","好","看","起","發","當","沒","成","只","如","事","把","還","用","第","樣","道","想","作","種","開","美","總","從","無","情","己","面","最","女","但","現","前","些","所","同","日","手","又","行","意","動","方","期","它","頭","經","長","兒","回","位","分","愛","老","因","很","給","名","法","間","斯","知","世","什","兩","次","使","身","者","被","高","已","親","其","進","此","話","常","與","活","正","感","史","亮","紅","布","冷"]);
+          badge.textContent = VERIFIED_HKCARDS.has(q.ch) ? "✓ 已依 hkcards 校準" : "筆畫參考（待覆核）";
+          badge.classList.remove("hidden");
+        }
+      } catch (e) {}
+    }
+
+    function clearTableHighlights() {
+      document.querySelectorAll(".aux-btn").forEach(b => {
+        b.classList.remove("is-correct-first", "is-correct-last", "is-wrong");
+      });
+      document.querySelectorAll("[id^='row-']").forEach(r => r.classList.remove("row-highlight", "row-scan-highlight"));
+      document.querySelectorAll("[id^='table-']").forEach(t => t.classList.remove("table-highlight"));
+    }
+
+    function loadQuestion() {
+      const q = state.questions[state.qIndex];
+      const target = getTargetShapes(q);
+      state.phase = "first";
+      state.firstErrors = 0;
+      state.lastErrors = 0;
+      state.hintUsed = false;
+
+      clearTableHighlights();
+      document.getElementById("progressBadge").textContent = `${state.qIndex + 1} / ${state.questions.length}`;
+      document.getElementById("scoreBadge").textContent = state.firstTryCleanCount;
+
+      const phasePill = document.getElementById("phasePill");
+      phasePill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-black bg-red-100 text-red-700 border border-red-200";
+      phasePill.textContent = "● 步驟 1：請找【紅色】首碼";
+
+      const firstBox = document.getElementById("firstBox");
+      firstBox.className = "w-20 h-20 rounded-2xl border-4 border-red-500 bg-white flex flex-col items-center justify-center shadow-sm pulse-ring-red";
+      firstBox.innerHTML = `<span class="text-2xl font-black text-slate-300">？</span>`;
+
+      const lastBox = document.getElementById("lastBox");
+      if (!target.lastKey) {
+        lastBox.className = "w-20 h-20 rounded-2xl border-4 border-dashed border-slate-300 bg-slate-100 flex flex-col items-center justify-center";
+        lastBox.innerHTML = `<span class="text-xs font-bold text-slate-400 text-center px-1">單碼字<br>免尾碼</span>`;
+      } else {
+        lastBox.className = "w-20 h-20 rounded-2xl border-4 border-slate-300 bg-slate-100 flex flex-col items-center justify-center shadow-sm";
+        lastBox.innerHTML = `<span class="text-2xl font-black text-slate-300">？</span>`;
+      }
+
+      document.getElementById("featureHintText").innerHTML = target.firstHint;
+      setFeedback(`請在右邊四個表格中，點選符合<span class="text-red-600">紅色首碼</span>的輔助字型！`, "neutral");
+      setPikachuSpeak(`皮卡～第 ${state.qIndex + 1} 題「${q.ch}」，先看紅色筆畫特徵喔！`, "normal");
+      renderTargetChar(q, target);
+      startIdleTimer();
+      startPatrol();
+    }
+
+    function setFeedback(html, mode) {
+      const box = document.getElementById("feedbackBox");
+      const text = document.getElementById("feedbackText");
+      text.innerHTML = html;
+      if (mode === "ok") {
+        box.className = "rounded-2xl p-3.5 border-2 border-emerald-400 bg-emerald-50 min-h-[78px] flex items-center";
+      } else if (mode === "warn") {
+        box.className = "rounded-2xl p-3.5 border-2 border-amber-400 bg-amber-50 min-h-[78px] flex items-center";
+      } else {
+        box.className = "rounded-2xl p-3.5 border-2 border-slate-200 bg-slate-50 min-h-[78px] flex items-center";
+      }
+    }
+
+    // =========================================================
+    // 6. 嚴格點擊判定邏輯（先首碼、再尾碼，必須點中具體輔助字型）
+    // =========================================================
+    function handleShapeClick(shapeId, letterKey, btnEl) {
+      if (state.phase === "done") return;
+      const q = state.questions[state.qIndex];
+      const target = getTargetShapes(q);
+      const clickedShape = SHAPE_MAP[shapeId];
+
+      if (state.phase === "first") {
+        if (shapeId === target.firstShape) {
+          playTone("ok");
+          stopPatrol(true);
+          btnEl.classList.add("is-correct-first");
+          document.querySelectorAll("[id^='table-'], [id^='row-']").forEach(el => el.classList.remove("table-highlight", "row-highlight"));
+
+          const firstBox = document.getElementById("firstBox");
+          firstBox.className = "w-20 h-20 rounded-2xl border-4 border-red-500 bg-red-50 flex flex-col items-center justify-center shadow-sm pop-in";
+          firstBox.innerHTML = `<span class="char-font text-4xl font-black text-red-600 leading-none">${LETTER_MAP[target.firstKey].ch}</span><span class="text-xs font-black text-red-500 mt-0.5">${target.firstKey}</span>`;
+
+          if (!target.lastKey) {
+            finishQuestion(q, target);
+            return;
+          }
+
+          state.phase = "last";
+          const phasePill = document.getElementById("phasePill");
+          phasePill.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-black bg-blue-100 text-blue-700 border border-blue-200";
+          phasePill.textContent = "● 步驟 2：請找【藍色】尾碼";
+
+          const lastBox = document.getElementById("lastBox");
+          lastBox.className = "w-20 h-20 rounded-2xl border-4 border-blue-500 bg-white flex flex-col items-center justify-center shadow-sm pulse-ring-blue";
+
+          document.getElementById("featureHintText").innerHTML = target.lastHint;
+          setFeedback(`太棒了！首碼是「${LETTER_MAP[target.firstKey].ch} (${target.firstKey})」。現在請點選<span class="text-blue-600">藍色尾碼</span>的輔助字型！`, "ok");
+          setPikachuSpeak(`皮卡！首碼「${LETTER_MAP[target.firstKey].ch}」對了！接著找藍色的尾碼吧！`, "win");
+          startIdleTimer();
+          startPatrol();
+        } else {
+          state.firstErrors++;
+          playTone("err");
+          btnEl.classList.remove("is-wrong");
+          void btnEl.offsetWidth;
+          btnEl.classList.add("is-wrong");
+
+          if (letterKey === target.firstKey) {
+            setFeedback(`方向對囉！確實是在「${clickedShape.ch} (${letterKey})」這一列，但請再對照紅色筆畫，點選真正對應的輔助字型！`, "warn");
+            setPikachuSpeak(`皮卡～已經在「${clickedShape.ch}」這一列囉，再仔細挑對形狀！`, "alert");
+          } else {
+            setFeedback(`你點的是「${clickedShape.ch} (${letterKey}) — ${clickedShape.label}」。再看看左邊紅色筆畫的特徵，換一個找找看！`, "warn");
+            if (state.firstErrors >= 2) {
+              setPikachuSpeak(`皮卡建議：可以按一下【💡 提示在哪一表】，我幫你框出答案那一列！`, "alert");
+            }
+          }
+        }
+      } else if (state.phase === "last") {
+        if (shapeId === target.lastShape) {
+          btnEl.classList.add("is-correct-last");
+          document.querySelectorAll("[id^='table-'], [id^='row-']").forEach(el => el.classList.remove("table-highlight", "row-highlight"));
+
+          const lastBox = document.getElementById("lastBox");
+          lastBox.className = "w-20 h-20 rounded-2xl border-4 border-blue-500 bg-blue-50 flex flex-col items-center justify-center shadow-sm pop-in";
+          lastBox.innerHTML = `<span class="char-font text-4xl font-black text-blue-600 leading-none">${LETTER_MAP[target.lastKey].ch}</span><span class="text-xs font-black text-blue-500 mt-0.5">${target.lastKey}</span>`;
+
+          finishQuestion(q, target);
+        } else {
+          state.lastErrors++;
+          playTone("err");
+          btnEl.classList.remove("is-wrong");
+          void btnEl.offsetWidth;
+          btnEl.classList.add("is-wrong");
+
+          if (letterKey === target.lastKey) {
+            setFeedback(`字母對了（都是「${clickedShape.ch} (${letterKey})」），但藍色筆畫長得不太一樣喔，點選正確的輔助字型！`, "warn");
+            setPikachuSpeak(`皮卡～同一列沒錯！再比對一下藍色筆畫的形狀喔！`, "alert");
+          } else {
+            setFeedback(`你點的是「${clickedShape.ch} (${letterKey}) — ${clickedShape.label}」。再觀察藍色尾碼的筆畫特徵！`, "warn");
+            if (state.lastErrors >= 2) {
+              setPikachuSpeak(`皮卡提醒：找不到藍色尾碼的話，點一下【💡 提示在哪一表】吧！`, "alert");
+            }
+          }
+        }
+      }
+    }
+
+    function finishQuestion(q, target) {
+      state.phase = "done";
+      clearIdleTimer();
+      stopPatrol(true);
+      playTone("win");
+      const clean = state.firstErrors === 0 && state.lastErrors === 0 && !state.hintUsed;
+      if (clean) state.firstTryCleanCount++;
+      document.getElementById("scoreBadge").textContent = state.firstTryCleanCount;
+
+      state.logs.push({
+        bank: WORD_BANKS[state.bankKey].label,
+        char: q.ch,
+        code: q.code,
+        firstErrors: state.firstErrors,
+        lastErrors: state.lastErrors,
+        hintUsed: state.hintUsed ? 1 : 0,
+        time: new Date().toLocaleTimeString("zh-Hant", { hour12: false })
+      });
+
+      const comboText = target.lastKey
+        ? `${LETTER_MAP[target.firstKey].ch}(${target.firstKey}) + ${LETTER_MAP[target.lastKey].ch}(${target.lastKey})`
+        : `${LETTER_MAP[target.firstKey].ch}(${target.firstKey})（單碼字）`;
+
+      setFeedback(`🎉 完全正確！「${q.ch}」的速成碼就是 <b>${comboText}</b>！即將進入下一題...`, "ok");
+      setPikachuSpeak(clean ? `皮卡皮卡！一次就拆對「${q.ch}」，太厲害啦！⚡` : `皮卡～恭喜過關！記住「${q.ch}」是 ${comboText} 喔！`, "win");
+
+      setTimeout(() => {
+        if (state.phase === "done") {
+          if (state.qIndex < state.questions.length - 1) {
+            state.qIndex++;
+            loadQuestion();
+          } else {
+            openSummary();
+          }
+        }
+      }, 1500);
+    }
+
+    // =========================================================
+    // 7. 兩層提示按鈕 & 學習記錄彈窗
+    // =========================================================
+    document.getElementById("tier2HintBtn").addEventListener("click", () => {
+      if (state.phase === "done") return;
+      state.hintUsed = true;
+      document.getElementById("tier2HintBtn").classList.remove("hint-flash");
+      stopPatrol(true);
+      const q = state.questions[state.qIndex];
+      const target = getTargetShapes(q);
+      const key = state.phase === "first" ? target.firstKey : target.lastKey;
+      const group = LETTER_MAP[key];
+      if (!group) return;
+
+      document.querySelectorAll("[id^='table-'], [id^='row-']").forEach(el => el.classList.remove("table-highlight", "row-highlight"));
+      const tableEl = document.getElementById("table-" + group.cat);
+      const rowEl = document.getElementById("row-" + key);
+      if (tableEl) tableEl.classList.add("table-highlight");
+      if (rowEl) rowEl.classList.add("row-highlight");
+
+      setFeedback(`💡 小提示：這個字型躲在右邊的【<b>${group.cat}</b>】裡（已幫你發光框出那一列囉）！`, "warn");
+      setPikachuSpeak(`皮卡～我已經幫你把【${group.cat}】的「${group.ch} (${key})」那一列框起來了，快看看哪個形狀最像！`, "normal");
+    });
+
+    document.getElementById("pikachuBtn").addEventListener("click", () => {
+      const msg = PIKACHU_CHEERS[Math.floor(Math.random() * PIKACHU_CHEERS.length)];
+      setPikachuSpeak(msg, "normal");
+    });
+
+    function openSummary() {
+      stopPatrol(true);
+      const body = document.getElementById("summaryBody");
+      const total = state.logs.length;
+      const totalErr = state.logs.reduce((acc, r) => acc + r.firstErrors + r.lastErrors, 0);
+      body.innerHTML = `
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-slate-50 p-3 rounded-2xl border border-slate-200">
+            <div class="text-xs text-slate-500 font-bold">已完成題數</div>
+            <div class="text-2xl font-black text-slate-800">${total}</div>
+          </div>
+          <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200">
+            <div class="text-xs text-emerald-700 font-bold">一次無誤答對</div>
+            <div class="text-2xl font-black text-emerald-700">${state.firstTryCleanCount}</div>
+          </div>
+          <div class="bg-amber-50 p-3 rounded-2xl border border-amber-200">
+            <div class="text-xs text-amber-700 font-bold">累計嘗試錯誤</div>
+            <div class="text-2xl font-black text-amber-700">${totalErr}</div>
+          </div>
+        </div>
+        <div class="max-h-52 overflow-y-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-slate-100 text-slate-600 sticky top-0">
+              <tr><th class="p-2">字庫</th><th class="p-2">漢字</th><th class="p-2">速成</th><th class="p-2">首碼錯</th><th class="p-2">尾碼錯</th><th class="p-2">提示</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${state.logs.length ? state.logs.map(r => `
+                <tr><td class="p-2">${r.bank}</td><td class="p-2 font-bold text-base">${r.char}</td><td class="p-2 font-mono font-bold">${r.code}</td><td class="p-2">${r.firstErrors}</td><td class="p-2">${r.lastErrors}</td><td class="p-2">${r.hintUsed ? "是" : "否"}</td></tr>
+              `).join("") : `<tr><td colspan="6" class="p-4 text-center text-slate-400">尚未完成任何題目</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      document.getElementById("summaryModal").classList.remove("hidden");
+    }
+
+    document.getElementById("summaryBtn").addEventListener("click", openSummary);
+    document.getElementById("closeSummaryBtn").addEventListener("click", () => document.getElementById("summaryModal").classList.add("hidden"));
+    document.getElementById("closeSummaryBtn2").addEventListener("click", () => document.getElementById("summaryModal").classList.add("hidden"));
+
+    document.getElementById("exportCsvBtn").addEventListener("click", () => {
+      const header = "班別,學號,字庫,漢字,速成碼,首碼錯誤,尾碼錯誤,使用提示,完成時間\n";
+      const rows = state.logs.map(r => `${state.cls},${state.num},${r.bank},${r.char},${r.code},${r.firstErrors},${r.lastErrors},${r.hintUsed},${r.time}`).join("\n");
+      const blob = new Blob(["\uFEFF" + header + rows], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${state.cls}_${state.num}_速成拆碼練習記錄.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================
+    // 8. 初始化與事件綁定
+    // =========================================================
+    document.getElementById("startBtn").addEventListener("click", () => {
+      const cls = document.getElementById("loginClass").value;
+      const num = parseInt(document.getElementById("loginNum").value, 10);
+      const errEl = document.getElementById("loginError");
+      if (!cls || isNaN(num) || num < 1 || num > 36) {
+        errEl.textContent = "請選擇班別並選擇 1 至 36 之間的學號！";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      state.loggedIn = true;
+      state.cls = cls;
+      state.num = num;
+      try {
+        localStorage.setItem("p4_sucheng_user", JSON.stringify({ cls, num }));
+      } catch (e) {}
+      document.getElementById("studentBadge").textContent = `${cls} ${num}號`;
+      document.getElementById("loginModal").classList.add("hidden");
+      startIdleTimer();
+      startPatrol();
+    });
+
+    document.getElementById("bankSelect").addEventListener("change", (e) => {
+      loadBank(e.target.value);
+    });
+
+    document.getElementById("modeNoviceBtn").addEventListener("click", () => setMode("novice"));
+    document.getElementById("modeExpertBtn").addEventListener("click", () => setMode("expert"));
+
+    document.getElementById("prevQBtn").addEventListener("click", () => {
+      if (state.qIndex > 0) {
+        state.qIndex--;
+        loadQuestion();
+      }
+    });
+
+    document.getElementById("nextQBtn").addEventListener("click", () => {
+      if (state.qIndex < state.questions.length - 1) {
+        state.qIndex++;
+        loadQuestion();
+      }
+    });
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      state.soundOn = !state.soundOn;
+      e.target.textContent = state.soundOn ? "🔊 音效開" : "🔇 靜音";
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.mode === "expert" || state.phase === "done") dockPikachuHome();
+    });
+
+    // =========================================================
+    // 1B. 動態從雲端《2026每周打字字庫表》同步最新週次字庫
+    // =========================================================
+    function parseCsvRows(text) {
+      const rows = [];
+      let row = [], cur = "", inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i], nxt = text[i + 1];
+        if (inQuotes) {
+          if (ch === "\"" && nxt === "\"") { cur += "\""; i++; }
+          else if (ch === "\"") { inQuotes = false; }
+          else { cur += ch; }
+        } else {
+          if (ch === "\"") { inQuotes = true; }
+          else if (ch === ",") { row.push(cur); cur = ""; }
+          else if (ch === "\r" && nxt === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
+          else if (ch === "\n" || ch === "\r") { row.push(cur); rows.push(row); row = []; cur = ""; }
+          else { cur += ch; }
+        }
+      }
+      if (cur.length > 0 || row.length > 0) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+
+    async function syncWordBanksFromSheet() {
+      const cfg = window.SUCHENG_CONFIG || {};
+      const selectEl = document.getElementById("bankSelect");
+      const prevKey = selectEl.value || state.bankKey || "W11_HW1";
+      let updated = false;
+
+      function rebuildSelect() {
+        const keys = Object.keys(WORD_BANKS).sort((a, b) => {
+          const [, wa, ha] = a.match(/W(\d+)_HW(\d+)/) || [0, 0, 0];
+          const [, wb, hb] = b.match(/W(\d+)_HW(\d+)/) || [0, 0, 0];
+          return (Number(wa) - Number(wb)) || (Number(ha) - Number(hb));
+        });
+        selectEl.innerHTML = "";
+        for (const k of keys) {
+          const opt = document.createElement("option");
+          opt.value = k;
+          const len = Array.from(WORD_BANKS[k].chars).length;
+          opt.textContent = `${WORD_BANKS[k].label}（${len}字）`;
+          selectEl.appendChild(opt);
+        }
+        selectEl.value = WORD_BANKS[prevKey] ? prevKey : keys[0];
+        if (state.bankKey === selectEl.value) loadBank(selectEl.value);
+      }
+
+      // 1. 優先透過官方 GAS 字庫微服務讀取（支援私有試算表即時同步）
+      if (cfg.WORD_BANK_URL) {
+        try {
+          const res = await fetch(cfg.WORD_BANK_URL);
+          if (res.ok) {
+            const payload = await res.json();
+            const banks = payload && payload.weeklyBanks;
+            if (banks && typeof banks === "object") {
+              for (const [rawKey, b] of Object.entries(banks)) {
+                const km = rawKey.match(/w(\d+)_hw(\d+)/i);
+                if (!km || !b || !Array.isArray(b.words) || b.words.length === 0) continue;
+                const wk = parseInt(km[1], 10);
+                const hw = parseInt(km[2], 10);
+                if (wk < 11) continue;
+                const chars = b.words.map(w => w.char || "").join("");
+                const codes = b.words.map(w => (w.quickCode || (Array.isArray(w.codes) ? w.codes.join("") : "") || "")).join(",");
+                if (!chars || !codes) continue;
+                const key = `W${wk}_HW${hw}`;
+                WORD_BANKS[key] = { label: `第${wk}周 功課${hw}`, chars, codes };
+                updated = true;
+              }
+              if (updated) { rebuildSelect(); return; }
+            }
+          }
+        } catch (err) {
+          console.warn("GAS 字庫微服務同步失敗，嘗試試算表公開端點:", err);
+        }
+      }
+
+      // 2. 備援：若試算表已設公開，嘗試 gviz CSV 端點
+      const sheetId = cfg.WORD_BANK_SHEET_ID;
+      if (!sheetId) return;
+      try {
+        const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv`;
+        const res = await fetch(url);
+        if (!res.ok) return;
+        const csvText = await res.text();
+        const rows = parseCsvRows(csvText);
+        for (let i = 1; i < rows.length; i++) {
+          const r = rows[i];
+          if (!r || r.length < 7) continue;
+          const wkM = (r[0] || "").trim().match(/第(\d+)[周週]/);
+          const hwM = (r[1] || "").trim().match(/功課(\d+)/);
+          if (!wkM || !hwM) continue;
+          const wk = parseInt(wkM[1], 10);
+          const hw = parseInt(hwM[1], 10);
+          if (wk < 11) continue;
+          const chars = (r[2] || "").trim();
+          const codes = (r[6] || "").replace(/\s+/g, "");
+          if (!chars || !codes) continue;
+          const key = `W${wk}_HW${hw}`;
+          WORD_BANKS[key] = { label: `第${wk}周 功課${hw}`, chars, codes };
+          updated = true;
+        }
+        if (updated) rebuildSelect();
+      } catch (err) {
+        console.warn("雲端字庫同步失敗，沿用內建備援字庫:", err);
+      }
+    }
+
+    populateStudentIds();
+    renderTables();
+    dockPikachuHome();
+    loadBank("W11_HW1");
+    syncWordBanksFromSheet();
+  </script>
 </body>
 </html>
